@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class IntegerOperationTests {
         [SetUp]
         public void SetUp() {

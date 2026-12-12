@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class MemberAccessTests {
         [TestCase(null)]
         [TestCase("")]
@@ -149,7 +150,7 @@ namespace RiseOn.Transitions.Tests {
         }
 
         [Test]
-        public void InterfaceQualifiersIncludeNamespacesAndLegacyAmbiguityIsRejected() {
+        public void InterfaceQualifiersIncludeNamespacesAndAmbiguousShortNamesAreRejected() {
             var first = typeof(First.IValue).GetProperty(nameof(First.IValue.Value));
             var second = typeof(Second.IValue).GetProperty(nameof(Second.IValue.Value));
             var a = MemberAccess.GetId(typeof(ICombined), first);

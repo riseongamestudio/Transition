@@ -4,8 +4,7 @@ Generators~/obj/
 .riseon-cache/
 __pycache__/
 .riseon-state/
-/tools.meta
-/tools/**/*.meta
 /riseon-pack.json.meta
 /riseon-tooling.json.meta
 /CONTRIBUTING.md.meta
+/tools/**/__pycache__.meta

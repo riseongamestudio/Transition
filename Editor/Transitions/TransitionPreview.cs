@@ -13,18 +13,18 @@ namespace RiseOn.Transitions.Editor {
     /// One preview runs at a time, as there is one pointer to hold a slider with; a new one ends the one before.
     /// </summary>
     internal static class TransitionPreview {
-        private static readonly List<(object Instance, PropertyInfo Member, object Value)> saved = new();
+        private static readonly List<(object Instance, MemberInfo Member, object Value)> saved = new();
         private static TransitionMixer.PreviewState mix;
         private static Action<float> apply;
         private static object owner;
 
         /// <param name="by">The drawer previewing, which alone can apply or end the preview.</param>
         /// <param name="writes">Every member <paramref name="play"/> writes, read now to be set back.</param>
-        public static void Begin(object by, Action<float> play, IEnumerable<(object Instance, PropertyInfo Member)> writes, IEnumerable<object> owners) {
+        public static void Begin(object by, Action<float> play, IEnumerable<(object Instance, MemberInfo Member)> writes, IEnumerable<object> owners) {
             End();
-            var members = new List<(object Instance, PropertyInfo Member)>(writes);
+            var members = new List<(object Instance, MemberInfo Member)>(writes);
             var snapshot = TransitionMixer.SnapshotPreview(members, owners);
-            var values = new List<(object Instance, PropertyInfo Member, object Value)>();
+            var values = new List<(object Instance, MemberInfo Member, object Value)>();
             foreach (var (instance, member) in members) values.Add((instance, member, member.GetValue(instance)));
 
             mix = snapshot;
@@ -52,7 +52,7 @@ namespace RiseOn.Transitions.Editor {
         // Set back in reverse, so a member written by two targets ends at the value read first, before either wrote it.
         // Each on its own, so one that fails, such as a setter that throws, leaves the others set back.
         private static void End() {
-            if (owner == null) return;
+            if (owner is null) return;
 
             var snapshot = mix;
             var values = saved.ToArray();
@@ -64,10 +64,10 @@ namespace RiseOn.Transitions.Editor {
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             Selection.selectionChanged -= End;
             snapshot.Restore(() => {
-                for (var i = values.Length - 1; i >= 0; i--) {
+                for (var i = values.Length - 1; i is >= 0; i--) {
                     var (instance, member, value) = values[i];
                     var unityObject = instance as UnityEngine.Object;
-                    if (!ReferenceEquals(unityObject, null) && unityObject == null) continue;
+                    if (!ReferenceEquals(unityObject, null) && !unityObject) continue;
 
                     try {
                         member.SetValue(instance, value);

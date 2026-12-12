@@ -7,6 +7,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class SourceValidationTests {
         private sealed class Model {
             public float Value { get; set; }
@@ -157,7 +158,7 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(1)]
         [TestCase(2)]
         public void InvalidMeasurementReportsOnceAndContributesIdentity(int kind) {
-            var gameObject = new GameObject("NonRect");
+            var gameObject = EditorResourcesAttribute.Keep(new GameObject("NonRect"));
             try {
                 ITransitionSource<Component, Vector2> source = kind switch {
                     0 => new OffsetSource(),

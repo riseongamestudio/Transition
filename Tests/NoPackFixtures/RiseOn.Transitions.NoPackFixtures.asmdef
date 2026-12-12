@@ -1,0 +1,16 @@
+{
+    "name": "RiseOn.Transitions.NoPackFixtures",
+    "rootNamespace": "RiseOn.Transitions.NoPackFixtures",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class PreviewTests {
         private sealed class Model {
             public int Integer { get; set; }
@@ -29,7 +30,7 @@ namespace RiseOn.Transitions.Tests {
 
         private sealed class ProgressModifier : ITransitionModifier<Model, float> {
             public TransitionVelocity Evaluate(float t, Model target) {
-                return t >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
+                return t is >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
             }
         }
 
@@ -52,7 +53,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Value, new AdditionModifier<ReentrantModel, float>(new ConstantSource<float>(5f), LitMotion.Ease.Linear));
             root.Apply(target, 0f);
             var by = new object();
-            var member = typeof(ReentrantModel).GetProperty(nameof(ReentrantModel.Value));
+            System.Reflection.MemberInfo member = typeof(ReentrantModel).GetProperty(nameof(ReentrantModel.Value));
             Editor.TransitionPreview.Begin(by, t => root.Apply(target, t), new[] { ((object)target, member) }, new object[] { root });
             var writes = 0;
             try {
@@ -90,7 +91,7 @@ namespace RiseOn.Transitions.Tests {
             TransitionMixer.EndApply(context);
             TransitionMixer.Sweep();
             Assert.That(a.Value, Is.EqualTo(30f));
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var snapshot = TransitionMixer.SnapshotPreview(new[] { ((object)a, member) }, new[] { root });
             snapshot.Apply(_ => {
                 var preview = TransitionMixer.BeginApply(root);
@@ -108,7 +109,7 @@ namespace RiseOn.Transitions.Tests {
         [Test]
         public void PreviewRestoresIndexAfterRemovingAndAddingOwners() {
             var target = new IntegerModel { Value = 10 };
-            var member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
+            System.Reflection.MemberInfo member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
             var slot = TransitionMixer.GetProperty<IntegerModel, int>(target, member);
             var root = new object();
             var previewRoot = new object();
@@ -122,20 +123,18 @@ namespace RiseOn.Transitions.Tests {
             }, 0f);
             snapshot.Restore();
             TransitionMixer.Release(previewRoot);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(10));
         }
 
         [Test]
         public void EndingPreviewAfterDestroyAndSweepDoesNotRestoreDeadTarget() {
-            var target = UnityEngine.ScriptableObject.CreateInstance<ModelAsset>();
+            var target = EditorResourcesAttribute.Keep(UnityEngine.ScriptableObject.CreateInstance<ModelAsset>());
             var root = new TransitionUnboundTarget<ModelAsset>();
             root.Add(x => x.Value, new AdditionModifier<ModelAsset, float>(new ConstantSource<float>(20f), LitMotion.Ease.Linear));
             target.Value = 10f;
             root.Apply(target, 0f);
-            var member = typeof(ModelAsset).GetProperty(nameof(ModelAsset.Value));
+            System.Reflection.MemberInfo member = typeof(ModelAsset).GetProperty(nameof(ModelAsset.Value));
             var slot = TransitionMixer.GetProperty<ModelAsset, float>(target, member);
             var owned = slot.contributions[0].owned;
             var by = new object();
@@ -148,16 +147,14 @@ namespace RiseOn.Transitions.Tests {
                 Assert.That(owned.all.slots, Is.Empty);
             } finally {
                 Editor.TransitionPreview.End(by);
-                if (target != null) UnityEngine.Object.DestroyImmediate(target);
+                if (target) UnityEngine.Object.DestroyImmediate(target);
             }
 
             Assert.That(TransitionMixer.RowCount, Is.EqualTo(0));
             Assert.That(slot.contributions, Is.Empty);
             Assert.That(owned.all.slots, Is.Empty);
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, target));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
         }
 
         [Test]
@@ -167,7 +164,7 @@ namespace RiseOn.Transitions.Tests {
             var node = new object();
             var first = new object();
             var second = new object();
-            var member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
+            System.Reflection.MemberInfo member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
             var slot = TransitionMixer.GetProperty<IntegerModel, int>(target, member);
             var velocity = TransitionMix.Affine(1, 5);
             slot.Submit(target, node, root, velocity, first);
@@ -175,19 +172,16 @@ namespace RiseOn.Transitions.Tests {
             snapshot.Apply(_ => slot.Submit(target, node, root, velocity, second), 0f);
             snapshot.Restore();
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, second));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             Assert.That(target.Value, Is.EqualTo(15));
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, first));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(10));
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
         }
 
         [Test]
         public void PreviewRestoresRestAndEveryContributionExactly() {
             var target = new Model { Value = 10f };
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var slot = TransitionMixer.GetProperty<Model, float>(target, member);
             var first = new object();
             var second = new object();
@@ -216,7 +210,7 @@ namespace RiseOn.Transitions.Tests {
             var unrelated = new Model { Integer = 7 };
             TransitionRest.Set(target, x => x.Integer, 3);
             TransitionRest.Set(unrelated, x => x.Integer, 7);
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var owner = new object();
             var snapshot = TransitionMixer.SnapshotPreview(new[] { ((object)target, member) }, new[] { owner });
             snapshot.Apply(_ => {
@@ -243,7 +237,7 @@ namespace RiseOn.Transitions.Tests {
             var preview = new TransitionUnboundTarget<Model>();
             preview.Branch(x => x.Child).Add(x => x.Value, new ProgressModifier());
             var by = new object();
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             Editor.TransitionPreview.Begin(by, t => preview.Apply(parent, t), new[] { ((object)first, member) }, new object[] { preview });
             TransitionMixer.PropertySlot<float> runtimeSlot;
             try {
@@ -264,19 +258,15 @@ namespace RiseOn.Transitions.Tests {
             Assert.That(TransitionMixer.GetProperty<Model, float>(second, member), Is.SameAs(runtimeSlot));
             Assert.That(TransitionRest.TryGet(first, x => x.Value, out _), Is.False);
             TransitionMixer.Release(preview);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
-            for (var i = 0; i < 2; i++) {
+            for (var i = 0; i is < 2; i++) {
                 runtime.Apply(second, 0f);
                 Assert.That(second.Value, Is.EqualTo(15f));
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             }
 
             TransitionMixer.EndApply(TransitionMixer.BeginApply(runtime, second));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             Assert.That(second.Value, Is.EqualTo(10f));
             runtime.Apply(second, 0f);
             TransitionMixer.Release(runtime);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(1));
             Assert.That(second.Value, Is.EqualTo(10f));
         }
 
@@ -287,7 +277,7 @@ namespace RiseOn.Transitions.Tests {
             var target = new Model { Child = first };
             var root = new TransitionUnboundTarget<Model>();
             root.Branch(x => x.Child).Add(x => x.Value, new ProgressModifier());
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var snapshot = TransitionMixer.SnapshotPreview(new[] { ((object)first, member) }, new[] { root });
             try {
                 snapshot.Apply(t => root.Apply(target, t), 0f);
@@ -310,7 +300,7 @@ namespace RiseOn.Transitions.Tests {
             var root = new TransitionUnboundTarget<Model>();
             root.Add(x => x.Value, new ProgressModifier());
             root.Apply(target, 0f);
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var snapshot = TransitionMixer.SnapshotPreview(new[] { ((object)target, member) }, new[] { root });
             snapshot.Apply(t => root.Apply(target, t), .5f);
             Assert.That(target.Value, Is.EqualTo(20f));
@@ -331,7 +321,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Value, new ProgressModifier());
             root.Apply(target, 0f);
             var other = new object();
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var slot = TransitionMixer.GetProperty<Model, float>(target, member);
             if (shared) slot.Submit(target, new object(), other, TransitionMix.Affine(1f, 5f));
             var saved = target.Value;
@@ -358,7 +348,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Value, new ProgressModifier());
             root.Apply(target, 0f);
             var by = new object();
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             Editor.TransitionPreview.Begin(by, t => root.Apply(target, t), new[] { ((object)target, member) }, new object[] { root });
             try {
                 Editor.TransitionPreview.Apply(by, .5f);

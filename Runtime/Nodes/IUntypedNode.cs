@@ -26,7 +26,7 @@ namespace RiseOn.Transitions {
         /// Adds each member the node writes on <paramref name="target"/>, as the instance written and its property, those its branches reach included.<br/>
         /// Read through reflection, so it leaves nothing behind for the transitions running.
         /// </summary>
-        void ListWrites(object target, ICollection<(object Instance, PropertyInfo Member)> writes);
+        void ListWrites(object target, ICollection<(object Instance, MemberInfo Member)> writes);
     }
 
     /// <summary>

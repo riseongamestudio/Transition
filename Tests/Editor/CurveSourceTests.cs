@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class CurveSourceTests {
         [SetUp]
         public void SetUp() {

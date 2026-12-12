@@ -13,7 +13,7 @@ namespace RiseOn.Transitions {
     [RequiresOperation(typeof(IAffine<>))]
     public sealed class AdditionModifier<T, V> : ITransitionModifier<T, V> where T : class {
         [SerializeReference, Required]
-        private ITransitionSource<T, V> from = new ConstantSource<V>();
+        internal ITransitionSource<T, V> from = new ConstantSource<V>();
 
         [SerializeField, MinMaxSlider(0f, 1f, true)]
         [PropertyTooltip("The part of the 0-1 progress this change runs over; its eased progress is held at the start before it and at the end after it.")]

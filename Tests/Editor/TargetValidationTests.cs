@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class TargetValidationTests {
         [Serializable]
         private sealed class ComponentNode : ITransitionNode<Component> {
@@ -29,7 +30,7 @@ namespace RiseOn.Transitions.Tests {
 
         private sealed class ProgressModifier : ITransitionModifier<Model, float> {
             public TransitionVelocity Evaluate(float t, Model target) {
-                return t >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
+                return t is >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
             }
         }
 
@@ -59,17 +60,17 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(false)]
         [TestCase(true)]
         public void HierarchyPickerDisambiguatesCollidingSiblingPaths(bool duplicateParents) {
-            var canvas = new GameObject("Picker canvas");
+            var canvas = EditorResourcesAttribute.Keep(new GameObject("Picker canvas"));
             try {
-                var first = new GameObject("Panel", typeof(RectTransform));
-                var second = new GameObject("Panel", typeof(RectTransform));
+                var first = EditorResourcesAttribute.Keep(new GameObject("Panel", typeof(RectTransform)));
+                var second = EditorResourcesAttribute.Keep(new GameObject("Panel", typeof(RectTransform)));
                 first.transform.SetParent(canvas.transform, false);
                 second.transform.SetParent(canvas.transform, false);
                 var firstTarget = first;
                 var secondTarget = second;
                 if (duplicateParents) {
-                    firstTarget = new GameObject("Content", typeof(RectTransform));
-                    secondTarget = new GameObject("Content", typeof(RectTransform));
+                    firstTarget = EditorResourcesAttribute.Keep(new GameObject("Content", typeof(RectTransform)));
+                    secondTarget = EditorResourcesAttribute.Keep(new GameObject("Content", typeof(RectTransform)));
                     firstTarget.transform.SetParent(first.transform, false);
                     secondTarget.transform.SetParent(second.transform, false);
                 }
@@ -97,14 +98,14 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(true, false)]
         [TestCase(true, true)]
         public void ComponentPickerDisambiguatesRepeatedTypes(bool hierarchy, bool replace) {
-            var holder = new GameObject("Repeated components");
+            var holder = EditorResourcesAttribute.Keep(new GameObject("Repeated components"));
             try {
                 var components = new[] { holder.AddComponent<AudioSource>(), holder.AddComponent<AudioSource>(), holder.AddComponent<AudioSource>() };
                 var choices = replace
                     ? TargetTypeUtils.ListReplaceChoices(new TransitionTarget<AudioSource>(components[0])).ToArray()
                     : hierarchy ? TargetTypeUtils.ListHierarchyChoices(holder).ToArray() : TargetTypeUtils.ListChoices(holder, string.Empty).ToArray();
                 for (var i = 0; i < components.Length; i++) {
-                    var expected = i == 0 ? "AudioSource" : $"AudioSource ({i + 1})";
+                    var expected = i is 0 ? "AudioSource" : $"AudioSource ({i + 1})";
                     var offered = choices.Where(choice => choice.Value.Holder == components[i]).ToArray();
                     Assert.That(offered, Is.Not.Empty);
                     foreach (var choice in offered) {
@@ -124,7 +125,7 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(false)]
         [TestCase(true)]
         public void TypePickerQualifiesCollidingNamesInLabelsSearchAndTooltips(bool replace) {
-            var holder = ScriptableObject.CreateInstance<PickerCollisionHolder>();
+            var holder = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<PickerCollisionHolder>());
             try {
                 var choices = replace
                     ? TargetTypeUtils.ListReplaceChoices(new TransitionTarget<PickerCollisionHolder>(holder)).ToArray()
@@ -157,7 +158,7 @@ namespace RiseOn.Transitions.Tests {
             root.Apply(model, 0f);
             var node = (TransitionProperty<Model, float>)root.Nodes[0];
             node.member = "Missing";
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Model has no single public property \"Missing\" with a public get and set; it is skipped.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Model has no single reachable member \"Missing\" with readable and writable access; it is skipped.");
             root.Apply(model, .5f);
             root.Apply(model, .5f);
             Assert.That(model.Value, Is.EqualTo(10f));
@@ -186,7 +187,7 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(null)]
         [TestCase("")]
         public void RetargetListsUnsetMembersAndPathsAsNone(string name) {
-            var holder = new GameObject("Unset nodes");
+            var holder = EditorResourcesAttribute.Keep(new GameObject("Unset nodes"));
             try {
                 var original = new TransitionTarget<Transform>(holder.transform);
                 original.Nodes.Add(new TransitionProperty<Transform, float> { member = name });
@@ -205,7 +206,7 @@ namespace RiseOn.Transitions.Tests {
 
         [Test]
         public void RetargetKeepsCompatibleExternalNodesAndListsIncompatibleNodes() {
-            var holder = new GameObject("Target", typeof(RectTransform));
+            var holder = EditorResourcesAttribute.Keep(new GameObject("Target", typeof(RectTransform)));
             try {
                 var original = new TransitionTarget<RectTransform>((RectTransform)holder.transform);
                 var compatible = new ComponentNode();

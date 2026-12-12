@@ -34,7 +34,7 @@ namespace RiseOn.Transitions.Editor {
         private bool isDropHighlighted;
 
         private Rect headerRect;
-        private Action<Rect> pendingWindow;
+        internal Action<Rect> pendingWindow;
 
         // Odin disposes drawers when their property setup or owning tree is disposed.
         public void Dispose() {
@@ -46,8 +46,17 @@ namespace RiseOn.Transitions.Editor {
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            OpenPendingWindow(this);
             var eventType = Event.current.type;
             var items = Property.Children[nameof(Transition.targets)].Children[0];
+            if (Property.Parent?.ValueEntry.WeakSmartValue is AssignedTransition) {
+                Property.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
+                Property.Context.GetGlobal<Action<EventType, Rect>>("Transitions.Drop", (Action<EventType, Rect>)null).Value = (kind, rect) => HandleDrop(this, kind, rect);
+                DrawTargets(this, items);
+                if (eventType is EventType.Repaint) headerRect = GUILayoutUtility.GetLastRect();
+                return;
+            }
+
 
             // The bar's slider and + first, then the targets in the section's fade.
             using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: 1, padded: false, barValue: true)) {
@@ -60,9 +69,8 @@ namespace RiseOn.Transitions.Editor {
             }
 
             var box = GUILayoutUtility.GetLastRect();
-            if (eventType is EventType.Repaint) headerRect = new Rect(box.x, box.y, box.width, Section.Height);
+            if (eventType is EventType.Repaint) headerRect = InspectorRects.Draw(new Rect(box.x, box.y, box.width, Section.Height));
 
-            OpenPendingWindow(this);
             HandleDrop(this, eventType, box);
 
             static void DrawTargets(TransitionDrawer @this, InspectorProperty items) {
@@ -72,7 +80,7 @@ namespace RiseOn.Transitions.Editor {
             // Only a target with an object has anything to show.
             static bool CanPreview(TransitionDrawer @this) {
                 for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
-                    if (@this.ValueEntry.Values[i]?.targets.OfType<IUntypedTarget>().Any(target => target.Object != null) == true) return true;
+                    if (@this.ValueEntry.Values[i]?.targets.OfType<IUntypedTarget>().Any(target => target.Object) is true) return true;
                 }
 
                 return false;
@@ -88,7 +96,7 @@ namespace RiseOn.Transitions.Editor {
                 }
 
                 switch (current.GetTypeForControl(id)) {
-                    case EventType.MouseDown when current.button == 0 && rect.Contains(current.mousePosition):
+                    case EventType.MouseDown when current.button is 0 && rect.Contains(current.mousePosition):
                         GUIUtility.hotControl = id;
                         @this.isPreviewing = true;
                         BeginPreview(@this);
@@ -122,8 +130,8 @@ namespace RiseOn.Transitions.Editor {
 
             // Every selected value at once, as each writes its own objects.
             static void BeginPreview(TransitionDrawer @this) {
-                var transitions = Enumerable.Range(0, @this.ValueEntry.ValueCount).Select(i => @this.ValueEntry.Values[i]).Where(transition => transition != null).ToList();
-                var writes = new List<(object Instance, PropertyInfo Member)>();
+                var transitions = Enumerable.Range(0, @this.ValueEntry.ValueCount).Select(i => @this.ValueEntry.Values[i]).Where(transition => transition is not null).ToList();
+                var writes = new List<(object Instance, MemberInfo Member)>();
                 foreach (var target in transitions.SelectMany(transition => transition.targets).OfType<IUntypedTarget>()) target.ListWrites(writes);
 
                 TransitionPreview.Begin(@this, t => {
@@ -149,19 +157,19 @@ namespace RiseOn.Transitions.Editor {
                 if (eventType is EventType.Repaint && @this.isDropHighlighted) {
                     // Rounded as the section's box, on the pixel grid as its border is.
                     @this.isDropHighlighted = false;
-                    var shape = PixelUtils.Snap(rect);
+                    var shape = InspectorRects.Draw(rect);
                     GUI.DrawTexture(shape, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, dropFace, 0f, Section.Radius);
                     GUI.DrawTexture(shape, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, dropOutline, 1f, Section.Radius);
                     return;
                 }
 
-                if (eventType is not (EventType.DragUpdated or EventType.DragPerform) || DragAndDrop.visualMode is not DragAndDropVisualMode.None) return;
-                if (!rect.Contains(Event.current.mousePosition) || DragAndDrop.objectReferences.Length == 0) return;
+                if (eventType is not (EventType.DragUpdated or EventType.DragPerform) || Event.current.type is EventType.Used) return;
+                if (!InspectorRects.Draw(rect).Contains(Event.current.mousePosition) || DragAndDrop.objectReferences.Length is 0) return;
 
                 DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
                 if (eventType is EventType.DragPerform) {
                     DragAndDrop.AcceptDrag();
-                    ShowTypes(@this, new Rect(Event.current.mousePosition, Vector2.zero), DragAndDrop.objectReferences);
+                    ShowTypes(@this, InspectorRects.Draw(new Rect(rect.x, Event.current.mousePosition.y, rect.width, EditorGUIUtility.singleLineHeight)), DragAndDrop.objectReferences);
                 } else {
                     @this.isDropHighlighted = true;
                 }
@@ -171,22 +179,16 @@ namespace RiseOn.Transitions.Editor {
 
             // One window for every object, each in a folder of its own name when there are several; each pick adds one target.
             static void ShowTypes(TransitionDrawer @this, Rect under, Object[] sources) {
-                var choices = sources.Where(source => source != null).SelectMany(source => TargetTypeUtils.ListChoices(source, sources.Length > 1 ? $"{source.name}/" : string.Empty));
+                var choices = sources.Where(source => source).SelectMany(source => TargetTypeUtils.ListChoices(source, sources.Length is > 1 ? $"{source.name}/" : string.Empty));
                 ChoiceSearchWindow.Open(under, "Target As", choices, ((Object Holder, Type Type) choice) => @this.Run(() => Add(@this, choice.Holder, choice.Type)));
             }
 
             // A null type adds a None target.
-            static void Add(TransitionDrawer @this, Object holder, Type type) {
-                @this.Property.RecordForUndo("Add Transition Target", true);
-                for (var i = 0; i < @this.ValueEntry.ValueCount; i++) @this.ValueEntry.Values[i]?.targets.Add(type == null ? null : TargetTypeUtils.Create(type, holder));
 
-                @this.ValueEntry.Values.ForceMarkDirty();
-                @this.Property.State.Expanded = true;
-            }
 
             // A window asked for outside any drawing, such as from a menu, opens on the next layout under the header.
             static void OpenPendingWindow(TransitionDrawer @this) {
-                if (@this.pendingWindow == null || Event.current.type is not EventType.Layout) return;
+                if (@this.pendingWindow is null || Event.current.type is not EventType.Layout) return;
 
                 var open = @this.pendingWindow;
                 @this.pendingWindow = null;
@@ -194,29 +196,35 @@ namespace RiseOn.Transitions.Editor {
             }
 
             static void Move(TransitionDrawer @this, int from, int to) {
-                @this.Property.RecordForUndo("Move Transition Target", true);
-                for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
-                    var targets = @this.ValueEntry.Values[i].targets;
-                    if (from >= targets.Count || to >= targets.Count) continue;
+                NodeUtils.Run(@this.Property, () => {
+                    TransitionGraphEditing.Prepare(@this.Property, "Move Transition Target");
+                    for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
+                        if (@this.ValueEntry.Values[i] is not { } value) continue;
+                        var targets = value.targets;
+                        if (from >= targets.Count || to >= targets.Count) continue;
 
-                    var target = targets[from];
-                    targets.RemoveAt(from);
-                    targets.Insert(to, target);
-                }
+                        var target = targets[from];
+                        targets.RemoveAt(from);
+                        targets.Insert(to, target);
+                    }
 
-                @this.ValueEntry.Values.ForceMarkDirty();
+                    @this.ValueEntry.Values.ForceMarkDirty();
+                });
             }
 
             static void Remove(TransitionDrawer @this, int index) {
-                @this.Property.RecordForUndo("Remove Transition Target", true);
-                for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
-                    var targets = @this.ValueEntry.Values[i].targets;
-                    if (index >= targets.Count) continue;
+                NodeUtils.Run(@this.Property, () => {
+                    TransitionGraphEditing.Prepare(@this.Property, "Remove Transition Target");
+                    for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
+                        if (@this.ValueEntry.Values[i] is not { } value) continue;
+                        var targets = value.targets;
+                        if (index >= targets.Count) continue;
 
-                    targets.RemoveAt(index);
-                }
+                        targets.RemoveAt(index);
+                    }
 
-                @this.ValueEntry.Values.ForceMarkDirty();
+                    @this.ValueEntry.Values.ForceMarkDirty();
+                });
             }
         }
 
@@ -244,22 +252,33 @@ namespace RiseOn.Transitions.Editor {
             });
 
             // The preset's roles replace every target, each without an object until one is dropped in.
-            static void Apply(TransitionDrawer @this, TransitionPreset preset) {
-                @this.Property.RecordForUndo($"Apply {preset.name}", true);
-                for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
-                    var transition = @this.ValueEntry.Values[i];
-                    transition.targets.Clear();
-                    foreach (var target in preset.transition.targets) transition.targets.Add(PresetUtils.Copy(target));
-                }
 
-                @this.ValueEntry.Values.ForceMarkDirty();
-            }
         }
 
         // Selections and menu items run outside any drawing; the change waits for the Inspector's next repaint, made to happen now.
         private void Run(Action action) {
             Property.Tree.DelayActionUntilRepaint(action);
             InternalEditorUtility.RepaintAllViews();
+        }
+        internal static void Add(TransitionDrawer @this, Object holder, Type type) {
+            var mapped = TransitionFieldDrawing.MapSelection(@this.Property, holder, type);
+            if (mapped is null) return;
+            TransitionGraphEditing.Prepare(@this.Property, "Add Transition Target");
+            for (var i = 0; i < @this.ValueEntry.ValueCount; i++) @this.ValueEntry.Values[i]?.targets.Add(type is null ? null : TargetTypeUtils.Create(type, mapped[i]));
+
+            @this.ValueEntry.Values.ForceMarkDirty();
+            @this.Property.State.Expanded = true;
+        }
+        internal static void Apply(TransitionDrawer @this, TransitionPreset preset) {
+            var roles = PresetUtils.Copy(preset.transition);
+            for (var i = 0; i < roles.targets.Count; i++) roles.targets[i] = PresetUtils.CopyRole(roles.targets[i]);
+            var mapped = TransitionAssignment.PreflightValues(@this.Property, roles);
+            if (mapped is null) return;
+            TransitionAssetEditing.AssignValues(@this.Property, $"Apply {preset.name}", index => {
+                var transition = (Transition)mapped[index];
+                transition.link = @this.ValueEntry.Values[index].link;
+                return transition;
+            });
         }
     }
 }

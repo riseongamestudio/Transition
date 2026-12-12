@@ -13,3 +13,7 @@
 /riseon-pack.json.meta export-ignore
 /riseon-tooling.json.meta export-ignore
 /CONTRIBUTING.md.meta export-ignore
+/tools/riseon.py -text
+# Preserve the reviewed Unity code and asset bytes in release archives.
+/Runtime/** -text
+/Editor/** -text

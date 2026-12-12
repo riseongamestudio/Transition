@@ -1,13 +1,11 @@
 ﻿using System;
-using RiseOn.Utils;
 
 namespace RiseOn.Transitions {
     /// <summary>
     /// One object of a <see cref="Transition"/> and the nodes written on it.<br/>
-    /// The Replace Type of Utils, which copies fields over by path, is left out: the object and the nodes are set up for its type argument.<br/>
-    /// The Inspector has a Replace Type of its own instead, offering only the types every node keeps working on.
+    /// The Inspector's target picker offers only the types every node keeps working on.<br/>
+    /// Pack-owned type pickers confirm data loss before writing. Standard Odin and Unity actions use their normal Undo behavior; a foreign target is reported as a broken use with Fix target.
     /// </summary>
-    [HideReplaceType]
     public interface ITransitionTarget {
         string Label { get; }
 

@@ -11,7 +11,7 @@ namespace RiseOn.Transitions.Editor {
     [DrawerPriority(0, 0, 2001)]
     internal sealed class NoneNodeDrawer<T> : OdinValueDrawer<ITransitionNode<T>> where T : class {
         protected override bool CanDrawValueProperty(InspectorProperty property) {
-            return property.ValueEntry.WeakSmartValue == null;
+            return property.ValueEntry.WeakSmartValue is null;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
@@ -19,16 +19,19 @@ namespace RiseOn.Transitions.Editor {
             var field = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
             var id = GUIUtility.GetControlID(FocusType.Keyboard, row);
             var serialized = Property.Tree.UnitySerializedObject?.FindProperty(Property.UnityPropertyPath);
-            if (serialized != null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
+            if (serialized is not null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
 
-            if (label != null) GUI.Label(prefix, label);
+            if (label is not null) GUI.Label(prefix, label);
             ReferenceFieldUtils.Draw(Property, field, id, "None", (field) => ShowPicker(this, field));
 
-            if (serialized != null) EditorGUI.EndProperty();
+            if (serialized is not null) EditorGUI.EndProperty();
 
             static void ShowPicker(NoneNodeDrawer<T> @this, Rect field) {
-                NodeUtils.ShowAdd(field, typeof(T), true, make => NodeUtils.Run(@this.Property, () => @this.Property.ValueEntry.WeakSmartValue = make()));
+                NodeUtils.ShowAdd(field, typeof(T), true, make => NodeUtils.Run(@this.Property, () => {
+                    TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Value", _ => make());
+                }));
             }
         }
+
     }
 }

@@ -31,7 +31,7 @@ namespace RiseOn.Transitions.Editor {
         private float preview = 1f;
 
         private Rect headerRect;
-        private Action<Rect> pendingWindow;
+        internal Action<Rect> pendingWindow;
 
         // Odin disposes drawers when their property setup or owning tree is disposed.
         public void Dispose() {
@@ -43,12 +43,22 @@ namespace RiseOn.Transitions.Editor {
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            OpenPendingWindow(this);
             var items = Property.Children[nameof(TransitionUnboundTarget<T>.nodes)].Children[0];
+            if (Property.Parent?.ValueEntry.WeakSmartValue is TransitionPriorityItem) {
+                Property.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
+                DrawNodes(this, items);
+                return;
+            }
 
             // The bar's object, slider and + first, then the nodes in the section's fade.
-            using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: 1, padded: false, barValue: true)) {
-                DrawBarValue(this, section.BarValue, items.Children.Count > 0);
-                if (section.Button(0, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(this, section.ButtonRect(0));
+            var enabled = GUI.enabled;
+            var readOnly = TransitionAssetEditing.IsReadOnly(Property);
+            if (readOnly) GUI.enabled = true;
+            using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: readOnly ? 0 : 1, padded: false, barValue: !readOnly)) {
+                GUI.enabled = enabled;
+                if (!readOnly) DrawBarValue(this, section.BarValue, items.Children.Count is > 0);
+                if (!readOnly && section.Button(0, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(this, section.ButtonRect(0));
                 if (section.Open) {
                     TransitionLinkUtils.Draw(Property, nameof(TransitionUnboundTarget<T>.link));
                     DrawNodes(this, items);
@@ -56,37 +66,39 @@ namespace RiseOn.Transitions.Editor {
             }
 
             var box = GUILayoutUtility.GetLastRect();
-            if (Event.current.type is EventType.Repaint) headerRect = new Rect(box.x, box.y, box.width, Section.Height);
+            if (Event.current.type is EventType.Repaint) headerRect = InspectorRects.Draw(new Rect(box.x, box.y, box.width, Section.Height));
 
-            OpenPendingWindow(this);
 
             // The object shares the value column with the slider while there is one, and takes it all while there is none.
             static void DrawBarValue(TransitionUnboundTargetDrawer<T> @this, Rect value, bool hasNodes) {
-                var hasSlider = hasNodes && UnboundPreview.Get(@this.Property) != null && @this.ValueEntry.ValueCount == 1;
+                var hasSlider = hasNodes && UnboundPreview.Get(@this.Property) && @this.ValueEntry.ValueCount is 1;
                 var field = value;
                 if (hasSlider) field.width = Mathf.Floor((value.width - Gap) / 2f);
                 var slider = value;
                 slider.xMin = field.xMax + Gap;
 
                 var target = DrawObject(@this, field);
-                DrawPreview(@this, slider, hasSlider && target != null, target);
+                DrawPreview(@this, InspectorRects.Draw(slider), hasSlider && target is not null, target);
             }
 
             // As the transition's targets.
             static void DrawNodes(TransitionUnboundTargetDrawer<T> @this, InspectorProperty items) {
-                @this.list.Draw(items.Children.Count, i => items.Children[i].Draw(GUIContent.none), "Press + to add a property or a branch.", (from, to) => Move(@this, from, to), (index) => Remove(@this, index), marksFirstRow: true);
+                @this.list.Draw(items.Children.Count, i => items.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(@this.Property) ? null : (from, to) => Move(@this, from, to), TransitionAssetEditing.IsReadOnly(@this.Property) ? null : (index) => Remove(@this, index), marksFirstRow: true);
             }
 
             // The preview object, named as T; picking another ends a preview running on the one before.
             static T DrawObject(TransitionUnboundTargetDrawer<T> @this, Rect rect) {
                 var current = UnboundPreview.Get(@this.Property);
-                if (TargetFieldUtils.Draw(rect, current, out T picked, "Preview ")) {
+                if (TargetFieldUtils.Draw<T>(rect, current, out var picked, values => {
                     @this.EndPreview();
-                    current = picked as Object;
+                    UnboundPreview.Set(@this.Property, values[0]);
+                }, prefix: "Preview ")) {
+                    @this.EndPreview();
+                    current = picked[0];
                     UnboundPreview.Set(@this.Property, current);
                 }
 
-                if (current == null && Event.current.type is EventType.Repaint) GUI.Label(rect, new GUIContent(string.Empty, "An object to preview the nodes on kept for this Editor session only."));
+                if (!current && Event.current.type is EventType.Repaint) GUI.Label(InspectorRects.Draw(rect), new GUIContent(string.Empty, "An object to preview the nodes on kept for this Editor session only."));
                 return current as T;
             }
 
@@ -100,7 +112,7 @@ namespace RiseOn.Transitions.Editor {
                 }
 
                 switch (current.GetTypeForControl(id)) {
-                    case EventType.MouseDown when current.button == 0 && rect.Contains(current.mousePosition):
+                    case EventType.MouseDown when current.button is 0 && rect.Contains(current.mousePosition):
                         GUIUtility.hotControl = id;
                         @this.isPreviewing = true;
                         BeginPreview(@this, target);
@@ -132,7 +144,7 @@ namespace RiseOn.Transitions.Editor {
 
             static void BeginPreview(TransitionUnboundTargetDrawer<T> @this, T target) {
                 var unbound = @this.ValueEntry.SmartValue;
-                var writes = new List<(object Instance, PropertyInfo Member)>();
+                var writes = new List<(object Instance, MemberInfo Member)>();
                 foreach (var node in unbound.nodes.OfType<IUntypedNode>()) node.ListWrites(target, writes);
 
                 TransitionPreview.Begin(@this, t => unbound.Apply(target, t), writes, new object[] { unbound });
@@ -149,7 +161,7 @@ namespace RiseOn.Transitions.Editor {
 
             // A window asked for outside any drawing, such as from a menu, opens on the next layout under the header.
             static void OpenPendingWindow(TransitionUnboundTargetDrawer<T> @this) {
-                if (@this.pendingWindow == null || Event.current.type is not EventType.Layout) return;
+                if (@this.pendingWindow is null || Event.current.type is not EventType.Layout) return;
 
                 var open = @this.pendingWindow;
                 @this.pendingWindow = null;
@@ -157,11 +169,11 @@ namespace RiseOn.Transitions.Editor {
             }
 
             static void Move(TransitionUnboundTargetDrawer<T> @this, int from, int to) {
-                NodeUtils.Move(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, from, to);
+                NodeUtils.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, from, to));
             }
 
             static void Remove(TransitionUnboundTargetDrawer<T> @this, int index) {
-                NodeUtils.Remove(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, index);
+                NodeUtils.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, index));
             }
         }
 
@@ -184,7 +196,7 @@ namespace RiseOn.Transitions.Editor {
             menu.AddItem(new GUIContent("Apply Preset"), false, () => {
                 pendingWindow = rect => {
                     var choices = PresetUtils.Find<TransitionTargetPreset>()
-                        .Where(preset => preset.target != null && preset.target.TargetType.IsAssignableFrom(typeof(T)))
+                        .Where(preset => preset.target is not null && preset.target.TargetType.IsAssignableFrom(typeof(T)))
                         .Select(preset => new SearchChoice<TransitionTargetPreset>(preset.name, preset));
                     ChoiceSearchWindow.Open(rect, "Preset", choices, (TransitionTargetPreset preset) => NodeUtils.Run(Property, () => Apply(this, preset)));
                 };
@@ -192,16 +204,17 @@ namespace RiseOn.Transitions.Editor {
             });
 
             // The preset's nodes replace the unbound target's; set up for T or a base of it, they take a T as they are.
-            static void Apply(TransitionUnboundTargetDrawer<T> @this, TransitionTargetPreset preset) {
-                @this.Property.RecordForUndo($"Apply {preset.name}", true);
-                for (var i = 0; i < @this.ValueEntry.ValueCount; i++) {
-                    var unbound = @this.ValueEntry.Values[i];
-                    unbound.nodes.Clear();
-                    foreach (var node in ((IUntypedTarget)PresetUtils.Copy(preset.target)).Nodes) unbound.nodes.Add((ITransitionNode<T>)node);
-                }
 
-                @this.ValueEntry.Values.ForceMarkDirty();
-            }
+        }
+        internal static void Apply(TransitionUnboundTargetDrawer<T> @this, TransitionTargetPreset preset) {
+            var mapped = TransitionAssignment.PreflightValues(@this.Property, PresetUtils.CopyRole(preset.target));
+            if (mapped is null) return;
+            TransitionAssetEditing.AssignValues(@this.Property, $"Apply {preset.name}", index => {
+                var unbound = PresetUtils.Copy(@this.ValueEntry.Values[index]);
+                unbound.nodes.Clear();
+                foreach (var node in ((IUntypedTarget)mapped[index]).Nodes) unbound.nodes.Add((ITransitionNode<T>)node);
+                return unbound;
+            });
         }
     }
 }

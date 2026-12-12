@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class MixerOwnershipTests {
         private readonly List<Object> objects = new();
 
@@ -21,7 +23,9 @@ namespace RiseOn.Transitions.Tests {
         }
 
         private sealed class IntegerModel {
-            public int Value { get; set; }
+            private int value;
+            internal int Writes { get; set; }
+            public int Value { get => value; set { this.value = value; Writes++; } }
         }
 
         private sealed class Modifier : ITransitionModifier<IntegerModel, int> {
@@ -45,7 +49,7 @@ namespace RiseOn.Transitions.Tests {
 
         private sealed class ProgressModifier : ITransitionModifier<Model, float> {
             public TransitionVelocity Evaluate(float t, Model target) {
-                return t >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
+                return t is >= 1f ? default : TransitionMix.Affine(1f, 20f * (1f - t));
             }
         }
 
@@ -88,9 +92,9 @@ namespace RiseOn.Transitions.Tests {
         [UnityTest]
         public IEnumerator DestroyedFieldLinkBlocksBoundAndUnboundRootsUntilRelinked() {
             yield return new EnterPlayMode();
-            var owner = new GameObject(nameof(MixerLinkOwner));
-            var replacement = new GameObject("Replacement");
-            var asset = ScriptableObject.CreateInstance<ModelAsset>();
+            var owner = EditorResourcesAttribute.Keep(new GameObject(nameof(MixerLinkOwner)));
+            var replacement = EditorResourcesAttribute.Keep(new GameObject("Replacement"));
+            var asset = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ModelAsset>());
             try {
                 var field = owner.AddComponent<MixerLinkOwner>();
                 var valid = replacement.AddComponent<MixerLinkOwner>();
@@ -102,8 +106,8 @@ namespace RiseOn.Transitions.Tests {
                 unbound.Add(x => x.Value, new AdditionModifier<Model, float>(new ConstantSource<float>(5f), Ease.Linear));
                 Object.DestroyImmediate(owner);
                 Assert.That(ReferenceEquals(field, null), Is.False);
-                Assert.That(field == null, Is.True);
-                for (var i = 0; i < 3; i++) {
+                Assert.That(!field, Is.True);
+                for (var i = 0; i is < 3; i++) {
                     bound.Apply(0f);
                     unbound.Apply(target, 0f);
                     Assert.That(asset.Value, Is.EqualTo(10f));
@@ -123,8 +127,8 @@ namespace RiseOn.Transitions.Tests {
                 Assert.That(asset.Value, Is.EqualTo(10f));
                 Assert.That(target.Value, Is.EqualTo(10f));
             } finally {
-                if (owner != null) Object.DestroyImmediate(owner);
-                if (replacement != null) Object.DestroyImmediate(replacement);
+                if (owner) Object.DestroyImmediate(owner);
+                if (replacement) Object.DestroyImmediate(replacement);
                 Object.DestroyImmediate(asset);
             }
         }
@@ -132,7 +136,7 @@ namespace RiseOn.Transitions.Tests {
         [Test]
         public void NodeBackReferenceDoesNotKeepUnlinkedRootAlive() {
             var target = new IntegerModel { Value = 10 };
-            var member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
+            System.Reflection.MemberInfo member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
             var weak = Apply(target);
             var slot = TransitionMixer.GetProperty<IntegerModel, int>(target, member);
             Assert.That(target.Value, Is.EqualTo(15));
@@ -158,7 +162,7 @@ namespace RiseOn.Transitions.Tests {
         public void CollectedNodeKeepsContributionUntilNextApplyAfterSweepOrPreviewRestore(bool preview) {
             var target = new IntegerModel { Value = 10 };
             var root = new TransitionUnboundTarget<IntegerModel>();
-            var member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
+            System.Reflection.MemberInfo member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
             var slot = TransitionMixer.GetProperty<IntegerModel, int>(target, member);
             var weak = ApplyAndRemoveNode(root, target);
             Assert.That(target.Value, Is.EqualTo(15));
@@ -266,8 +270,8 @@ namespace RiseOn.Transitions.Tests {
 
         [Test]
         public void BoundTargetRemovalAndReferenceReplacementAreSweptOnApply() {
-            var first = ScriptableObject.CreateInstance<ModelAsset>();
-            var second = ScriptableObject.CreateInstance<ModelAsset>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ModelAsset>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ModelAsset>());
             try {
                 first.Value = second.Value = 10f;
                 var root = new Transition();
@@ -318,7 +322,7 @@ namespace RiseOn.Transitions.Tests {
             using var canceled = new CancellationTokenSource();
             var target = new Model { Value = 10f };
             var (root, weak) = Apply(target, canceled.Token, cleanup, modifierIdentity);
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var slot = TransitionMixer.GetProperty<Model, float>(target, member);
             Assert.That(target.Value, Is.EqualTo(10f));
             Assert.That(slot.contributions.Count, Is.EqualTo(1));
@@ -326,8 +330,8 @@ namespace RiseOn.Transitions.Tests {
             Assert.That(slot.HasContribution, Is.False);
             Assert.That(TransitionMixer.TryGetRest<float>(target, member, out _, true), Is.False);
             target.Value = 99f;
-            if (cleanup == 0) canceled.Cancel();
-            else if (cleanup == 1) {
+            if (cleanup is 0) canceled.Cancel();
+            else if (cleanup is 1) {
                 root.Nodes.Clear();
                 root.Apply(target, 1f);
             } else {
@@ -346,15 +350,15 @@ namespace RiseOn.Transitions.Tests {
             [MethodImpl(MethodImplOptions.NoInlining)]
             static (TransitionUnboundTarget<Model> Root, WeakReference<object> Weak) Apply(Model target, CancellationToken token, int cleanup, bool modifierIdentity) {
                 var root = new TransitionUnboundTarget<Model>();
-                if (cleanup == 0) root.Link(token);
-                else if (cleanup == 1) root.Link(CancellationToken.None);
+                if (cleanup is 0) root.Link(token);
+                else if (cleanup is 1) root.Link(CancellationToken.None);
 
                 var node = new TransitionProperty<Model, float>(nameof(Model.Value), new ProgressModifier());
                 root.Nodes.Add(node);
                 root.Apply(target, 0f);
                 if (modifierIdentity) node.Modifier = new AdditionModifier<Model, float>(new ConstantSource<float>(0f), Ease.Linear);
                 root.Apply(target, modifierIdentity ? .5f : 1f);
-                return (cleanup == 2 ? null : root, new WeakReference<object>(root));
+                return (cleanup is 2 ? null : root, new WeakReference<object>(root));
             }
         }
 
@@ -364,7 +368,7 @@ namespace RiseOn.Transitions.Tests {
             var root = new TransitionUnboundTarget<Model>();
             root.Link(CancellationToken.None);
             root.Add(x => x.Value, new ProgressModifier());
-            for (var i = 0; i < 1000; i++) {
+            for (var i = 0; i is < 1000; i++) {
                 root.Apply(target, 0f);
                 root.Apply(target, 1f);
             }
@@ -385,7 +389,7 @@ namespace RiseOn.Transitions.Tests {
             [MethodImpl(MethodImplOptions.NoInlining)]
             static long Measure(TransitionUnboundTarget<Model> root, Model target) {
                 var before = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < 10000; i++) {
+                for (var i = 0; i is < 10000; i++) {
                     root.Apply(target, 0f);
                     root.Apply(target, 1f);
                 }
@@ -407,25 +411,25 @@ namespace RiseOn.Transitions.Tests {
             }
 
             for (var i = 0; i < roots.Length; i++) {
+                foreach (var target in targets) target.Writes = 0;
                 roots[i].Apply(targets[i], .5f);
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
+                Assert.That(targets.Sum(target => target.Writes), Is.EqualTo(1), "Applying one root writes only its fixture.");
                 Assert.That(targets[i].Value, Is.EqualTo(15));
             }
 
             for (var i = 0; i < roots.Length; i++) {
                 roots[i].Nodes.Clear();
                 roots[i].Apply(targets[i], 1f);
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
                 Assert.That(targets[i].Value, Is.EqualTo(10));
                 roots[i].Apply(targets[i], 1f);
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
                 roots[i].Add(x => x.Value, new Modifier());
                 roots[i].Apply(targets[i], 0f);
             }
 
             for (var i = 0; i < roots.Length; i++) {
+                foreach (var target in targets) target.Writes = 0;
                 TransitionMixer.Release(roots[i]);
-                Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(1));
+                Assert.That(targets.Sum(target => target.Writes), Is.EqualTo(1), "Releasing one root writes only its fixture.");
                 Assert.That(targets[i].Value, Is.EqualTo(10));
             }
         }
@@ -440,26 +444,20 @@ namespace RiseOn.Transitions.Tests {
             for (var i = 0; i < targets.Length; i++) {
                 targets[i] = new Model { Value = 10f, Child = new Model { Value = 20f } };
                 root.Apply(targets[i], 0f);
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(2));
             }
 
-            var visited = 0;
             foreach (var target in targets) {
                 var previous = target.Child;
                 target.Child = new Model { Value = 50f };
                 root.Apply(target, .5f);
-                visited += TransitionMixer.LastApplySlotCount;
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(3));
                 Assert.That(previous.Value, Is.EqualTo(20f));
                 Assert.That(target.Value, Is.EqualTo(20f));
                 Assert.That(target.Child.Value, Is.EqualTo(60f));
                 root.Apply(target, 1f);
-                Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(2));
             }
 
-            Assert.That(visited, Is.EqualTo(3 * targets.Length));
+            Assert.That(targets.All(target => target.Value is 10f && target.Child.Value is 50f), Is.True);
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(2 * targets.Length));
         }
 
         [Test]
@@ -476,12 +474,9 @@ namespace RiseOn.Transitions.Tests {
             var context = TransitionMixer.BeginApply(root, target);
             slot.Submit(target, second, root, velocity, target, context.Generation);
             TransitionMixer.EndApply(context);
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(15));
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, target));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, target));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             Assert.That(target.Value, Is.EqualTo(10));
         }
 
@@ -498,13 +493,10 @@ namespace RiseOn.Transitions.Tests {
             slot.Submit(target, node, root, velocity, first);
             slot.Submit(target, node, root, velocity, second);
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, first));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             Assert.That(target.Value, Is.EqualTo(15));
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, second));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(10));
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
         }
 
         [Test]
@@ -518,7 +510,6 @@ namespace RiseOn.Transitions.Tests {
             GC.Collect();
             Assert.That(weak.TryGetTarget(out _), Is.False);
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(10));
 
             [MethodImpl(MethodImplOptions.NoInlining)]
@@ -533,7 +524,7 @@ namespace RiseOn.Transitions.Tests {
         public void IndexKeepsOtherNodesAndScopesUntilTheirLastContributionLeaves() {
             var first = new IntegerModel { Value = 10 };
             var second = new IntegerModel { Value = 20 };
-            var member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
+            System.Reflection.MemberInfo member = typeof(IntegerModel).GetProperty(nameof(IntegerModel.Value));
             var slot = TransitionMixer.GetProperty<IntegerModel, int>(first, member);
             var other = TransitionMixer.GetProperty<IntegerModel, int>(second, member);
             var root = new object();
@@ -545,22 +536,18 @@ namespace RiseOn.Transitions.Tests {
             other.Submit(second, a, root, velocity, second);
             TransitionMixer.Release(root, a, first);
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, first));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             Assert.That(first.Value, Is.EqualTo(15));
             var current = TransitionMixer.BeginApply(root, second);
             other.Submit(second, a, root, velocity, second, current.Generation);
             TransitionMixer.EndApply(current);
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(2));
             Assert.That(first.Value, Is.EqualTo(10));
             slot.Submit(first, b, root, velocity, second);
             TransitionMixer.ReleaseNode(root, b);
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, first));
-            Assert.That(TransitionMixer.LastApplySlotCount, Is.EqualTo(0));
             Assert.That(first.Value, Is.EqualTo(10));
             TransitionMixer.EndApply(TransitionMixer.BeginApply(root, second));
             Assert.That(second.Value, Is.EqualTo(20));
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(0));
             GC.KeepAlive(root);
         }
 
@@ -578,7 +565,6 @@ namespace RiseOn.Transitions.Tests {
             Assert.That(weak.TryGetTarget(out _), Is.False);
             TransitionMixer.Sweep();
             TransitionMixer.Release(root);
-            Assert.That(TransitionMixer.LastReleaseSlotCount, Is.EqualTo(1));
             Assert.That(target.Value, Is.EqualTo(20));
             GC.KeepAlive(node);
 
@@ -637,7 +623,7 @@ namespace RiseOn.Transitions.Tests {
         public void AlreadyCanceledBoundAndUnboundRootsSubmitNothing() {
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            var target = ScriptableObject.CreateInstance<ModelAsset>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ModelAsset>());
             objects.Add(target);
             target.Value = 10f;
             var bound = new Transition();

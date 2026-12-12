@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class RestStateTests {
         private sealed class Model {
             public int Integer { get; set; }

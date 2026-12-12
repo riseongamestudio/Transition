@@ -10,17 +10,22 @@ namespace RiseOn.Transitions.Editor {
         private const float Gap = 4f;
 
         internal static void Draw(InspectorProperty property, Rect row, GUIContent member, GUIContent type, GUIStyle typeStyle) {
-            row.width = Mathf.Max(0f, row.width);
+            row = InspectorRects.Whole(row);
             var available = Mathf.Max(0f, row.width - FoldoutWidth);
             var memberBudget = Mathf.Min(EditorStyles.label.CalcSize(member).x, available * .6f);
             var typeWidth = Mathf.Min(typeStyle.CalcSize(type).x, Mathf.Max(0f, available - memberBudget - Gap));
             var typeRect = new Rect(row.xMax - typeWidth, row.y, typeWidth, row.height);
             var memberRect = new Rect(Mathf.Min(row.xMax, row.x + FoldoutWidth), row.y, Mathf.Max(0f, available - typeWidth - Gap), row.height);
-            var foldout = row;
-            foldout.width = Mathf.Max(0f, memberRect.xMax - row.x);
+            var foldout = InspectorRects.Draw(new Rect(row.x, row.y, Mathf.Max(0f, memberRect.xMax - row.x), row.height));
+            row = InspectorRects.Draw(row);
+            memberRect = InspectorRects.Draw(memberRect);
+            typeRect = InspectorRects.Draw(typeRect);
             var previous = property.State.Expanded;
             var alt = Event.current.alt;
+            var enabled = GUI.enabled;
+            if (TransitionAssetEditing.IsReadOnly(property)) GUI.enabled = true;
             property.State.Expanded = SirenixEditorGUI.Foldout(ref foldout, GUIUtility.GetControlID(FocusType.Passive, row), GUIContent.none, previous, true);
+            GUI.enabled = enabled;
             if (alt && previous != property.State.Expanded) Section.SetExpandedRecursively(property, property.State.Expanded);
 
             GUI.Label(memberRect, Clip(member, EditorStyles.label, memberRect.width), EditorStyles.label);

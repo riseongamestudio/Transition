@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class OffsetSourceTests {
         private readonly List<Object> objects = new();
 
@@ -29,8 +30,8 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(400f, 80f, 10f, 35f, 70f)]
         [TestCase(80f, 400f, 2f, -20f, -15f)]
         public void OutOfParentAt45DegreesSeparatesProjectedRects(float width, float height, float scale, float rotation, float restX) {
-            var parent = new GameObject("Parent", typeof(RectTransform));
-            var child = new GameObject("Child", typeof(RectTransform));
+            var parent = EditorResourcesAttribute.Keep(new GameObject("Parent", typeof(RectTransform)));
+            var child = EditorResourcesAttribute.Keep(new GameObject("Child", typeof(RectTransform)));
             try {
                 var container = (RectTransform)parent.transform;
                 var rect = (RectTransform)child.transform;
@@ -70,8 +71,8 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(OffsetSource.Distance.Parent, 100f, 300f, 45f)]
         [TestCase(OffsetSource.Distance.Parent, 600f, 50f, 75f)]
         public void SelfAndParentKeepCustomAngleAcrossAspectRatios(OffsetSource.Distance distance, float width, float height, float angle) {
-            var parent = new GameObject("Parent", typeof(RectTransform));
-            var child = new GameObject("Child", typeof(RectTransform));
+            var parent = EditorResourcesAttribute.Keep(new GameObject("Parent", typeof(RectTransform)));
+            var child = EditorResourcesAttribute.Keep(new GameObject("Child", typeof(RectTransform)));
             try {
                 var rect = (RectTransform)child.transform;
                 rect.SetParent(parent.transform, false);
@@ -95,8 +96,8 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(true)]
         public void OutOfParentEvaluationAllocatesNothingAfterWarmUp(bool hasRest) {
             TransitionMixer.Clear();
-            var parent = new GameObject("Parent", typeof(RectTransform));
-            var child = new GameObject("Child", typeof(RectTransform));
+            var parent = EditorResourcesAttribute.Keep(new GameObject("Parent", typeof(RectTransform)));
+            var child = EditorResourcesAttribute.Keep(new GameObject("Child", typeof(RectTransform)));
             try {
                 var container = (RectTransform)parent.transform;
                 var rect = (RectTransform)child.transform;
@@ -137,8 +138,8 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(OffsetSource.Distance.Parent)]
         [TestCase(OffsetSource.Distance.OutOfParent)]
         public void OffsetKeepsCustomAngleOnNonSquareRects(OffsetSource.Distance distance) {
-            var parent = new GameObject("Offset parent", typeof(RectTransform));
-            var child = new GameObject("Offset child", typeof(RectTransform));
+            var parent = EditorResourcesAttribute.Keep(new GameObject("Offset parent", typeof(RectTransform)));
+            var child = EditorResourcesAttribute.Keep(new GameObject("Offset child", typeof(RectTransform)));
             objects.Add(parent);
             objects.Add(child);
             var rect = (RectTransform)child.transform;
@@ -158,8 +159,8 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(false)]
         [TestCase(true)]
         public void RepeatedApplyUsesRestPositionScaleRotationAndSize(bool otherGeometry) {
-            var parent = new GameObject("Parent", typeof(RectTransform));
-            var child = new GameObject("Child", typeof(RectTransform));
+            var parent = EditorResourcesAttribute.Keep(new GameObject("Parent", typeof(RectTransform)));
+            var child = EditorResourcesAttribute.Keep(new GameObject("Child", typeof(RectTransform)));
             objects.Add(parent);
             objects.Add(child);
             var container = (RectTransform)parent.transform;

@@ -1,0 +1,7 @@
+{
+    "name": "Reviewer.GenericPayload",
+    "references": [
+        "RiseOn.Transitions.TestFixtures"
+    ],
+    "autoReferenced": false
+}

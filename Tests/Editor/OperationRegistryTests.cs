@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class OperationRegistryTests {
         private sealed class ReferenceAssembly : Assembly {
             private readonly AssemblyName[] references;

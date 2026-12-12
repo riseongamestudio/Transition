@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class InterpolationEndpointTests {
         private static IEnumerable<TestCaseData> Endpoints() {
             yield return Case(new DoubleOperations(), 1e16d, 1d);

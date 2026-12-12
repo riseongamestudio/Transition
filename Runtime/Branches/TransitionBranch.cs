@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions {
     /// <summary>
-    /// Reaches another object from the target through public properties (<see cref="Path"/>), one or several in a row, and writes its own nodes on it: a page's root to its <c>RectTransform</c>, or an interface's <c>Root.Group</c> to the <c>CanvasGroup</c> it names.<br/>
+    /// Reaches another object through public properties or marked fields or properties (<see cref="Path"/>), one or several in a row, and writes its own nodes on it.<br/>
     /// <typeparamref name="U"/> is the type the last property is declared as.<br/>
     /// The path is read again on every apply, so it follows the object the properties name now; when it reaches nothing, the branch is skipped.
     /// </summary>
@@ -23,7 +23,7 @@ namespace RiseOn.Transitions {
         internal ListSerRef<ITransitionNode<U>> nodes = new();
 
         [NonSerialized] private string foundPath;
-        [NonSerialized] private PropertyInfo[] hops;
+        [NonSerialized] private MemberInfo[] hops;
         [NonSerialized] private bool isFound;
         [NonSerialized] private bool isReported;
         [NonSerialized] private bool isEmptyReported;
@@ -46,7 +46,7 @@ namespace RiseOn.Transitions {
         IEnumerable IUntypedNodes.Nodes => nodes;
 
         bool IUntypedNodes.TryAdd(object node) {
-            if (node != null && node is not ITransitionNode<U>) return false;
+            if (node is not null && node is not ITransitionNode<U>) return false;
 
             nodes.Add((ITransitionNode<U>)node);
             return true;
@@ -55,16 +55,16 @@ namespace RiseOn.Transitions {
         // The nodes are kept as they are: they work on U, which the path reaches from the new type as from T.
         object IUntypedNode.Retarget(Type target) {
             var found = MemberAccess.FindPath(target, path);
-            if (found == null || found[^1].PropertyType != typeof(U)) return null;
+            if (found is null || found[^1].ValueType() != typeof(U)) return null;
 
             var copy = (IUntypedNodes)Activator.CreateInstance(typeof(TransitionBranch<,>).MakeGenericType(target, typeof(U)), MemberAccess.GetPathId(target, found));
             foreach (var node in nodes) copy.TryAdd(node);
             return copy;
         }
 
-        void IUntypedNode.ListWrites(object target, ICollection<(object Instance, PropertyInfo Member)> writes) {
+        void IUntypedNode.ListWrites(object target, ICollection<(object Instance, MemberInfo Member)> writes) {
             var reached = Reach(target);
-            if (reached == null) return;
+            if (reached is null) return;
 
             foreach (var node in nodes) (node as IUntypedNode)?.ListWrites(reached, writes);
         }
@@ -76,7 +76,7 @@ namespace RiseOn.Transitions {
         // Read through reflection, so it leaves nothing behind for the transitions running.
         private object Reach(object target) {
             var found = MemberAccess.FindPath(typeof(T), path);
-            if (found == null || found[^1].PropertyType != typeof(U)) return null;
+            if (found is null || found[^1].ValueType() != typeof(U)) return null;
 
             var current = target;
             foreach (var hop in found) {
@@ -106,13 +106,13 @@ namespace RiseOn.Transitions {
 
         public void Apply(T target, float t, TransitionContext context) {
             var reached = Follow(this, target);
-            if (reached == null) return;
+            if (reached is null) return;
 
             for (var i = 0; i < nodes.Count; i++) nodes[i]?.Apply(reached, t, context);
 
             static U Follow(TransitionBranch<T, U> node, T target) {
                 var found = Find(node);
-                if (found == null) return null;
+                if (found is null) return null;
 
                 object current = target;
                 for (var i = 0; i < found.Length; i++) {
@@ -131,16 +131,16 @@ namespace RiseOn.Transitions {
                 return (U)current;
 
                 // Resolve each hop on its declared type.
-                static PropertyInfo[] Find(TransitionBranch<T, U> branch) {
+                static MemberInfo[] Find(TransitionBranch<T, U> branch) {
                     if (branch.isFound && branch.path == branch.foundPath) return branch.hops;
 
                     branch.isFound = true;
                     branch.foundPath = branch.path;
                     branch.hops = MemberAccess.FindPath(typeof(T), branch.path);
-                    if (branch.hops == null) {
-                        if (!branch.isReported) TransitionLog.Once(ref branch.isReported, $"{typeof(T).Name} has no single path \"{branch.path}\" of public properties with a public get; the branch is skipped.");
-                    } else if (branch.hops[^1].PropertyType != typeof(U)) {
-                        if (!branch.isReported) TransitionLog.Once(ref branch.isReported, $"{typeof(T).Name}.{branch.path} is {branch.hops[^1].PropertyType.Name}, not {typeof(U).Name}; the branch is skipped.");
+                    if (branch.hops is null) {
+                        if (!branch.isReported) TransitionLog.Once(ref branch.isReported, $"{typeof(T).Name} has no single path \"{branch.path}\" of reachable members with readable access; the branch is skipped.");
+                    } else if (branch.hops[^1].ValueType() != typeof(U)) {
+                        if (!branch.isReported) TransitionLog.Once(ref branch.isReported, $"{typeof(T).Name}.{branch.path} is {branch.hops[^1].ValueType().Name}, not {typeof(U).Name}; the branch is skipped.");
                         branch.hops = null;
                     }
 
@@ -151,7 +151,7 @@ namespace RiseOn.Transitions {
 
         void IUntypedNode.Release(object target, object owner) {
             var reached = Reach(target);
-            if (reached == null) return;
+            if (reached is null) return;
 
             foreach (var node in nodes) (node as IUntypedNode)?.Release(reached, owner);
         }
@@ -161,7 +161,7 @@ namespace RiseOn.Transitions {
         }
 
         private static bool IsNone(object value) {
-            return value == null || value is Object unity && unity == null;
+            return value is null || value is Object unity && !unity;
         }
     }
 }

@@ -24,15 +24,15 @@ namespace RiseOn.Transitions.Editor {
         /// </summary>
         public static IEnumerable<SearchChoice<(Object Holder, Type Type)>> ListChoices(Object source, string prefix) {
             var gameObject = source as GameObject;
-            var components = gameObject == null ? Array.Empty<Component>() : gameObject.GetComponents<Component>().Where(component => component != null).ToArray();
+            var components = !gameObject ? Array.Empty<Component>() : gameObject.GetComponents<Component>().Where(component => component).ToArray();
             var typeNames = components.Select(component => component.GetType()).Prepend(source.GetType())
                 .SelectMany(ListTypes).Distinct().GroupBy(type => type.GetNiceName())
-                .SelectMany(group => group.Select(type => (Type: type, Name: group.Count() > 1 ? GetQualifiedName(type) : group.Key)))
+                .SelectMany(group => group.Select(type => (Type: type, Name: group.Count() is > 1 ? GetQualifiedName(type) : group.Key)))
                 .ToDictionary(entry => entry.Type, entry => entry.Name);
             var choices = ListChain(source, prefix, typeNames);
             var names = components.GroupBy(component => component.GetType())
                 .SelectMany(group => group.Select((component, index) => (Component: component,
-                    Name: index == 0 ? typeNames[group.Key] : $"{typeNames[group.Key]} ({index + 1})", Repeated: group.Count() > 1)))
+                    Name: index is 0 ? typeNames[group.Key] : $"{typeNames[group.Key]} ({index + 1})", Repeated: group.Count() is > 1)))
                 .ToDictionary(entry => entry.Component);
             return choices.Concat(components.SelectMany(component => ListChain(component, prefix, typeNames, names[component].Name, names[component].Repeated)));
 
@@ -45,7 +45,7 @@ namespace RiseOn.Transitions.Editor {
             // one offering its own type alone goes without, as the folder would hold that type alone, named as the folder is.
             static IEnumerable<SearchChoice<(Object, Type)>> ListChain(Object holder, string prefix, IReadOnlyDictionary<Type, string> typeNames, string folder = null, bool repeated = false) {
                 var types = ListTypes(holder.GetType()).ToList();
-                var path = folder == null || types.Count == 1 ? prefix : $"{prefix}{folder}/";
+                var path = folder is null || types.Count is 1 ? prefix : $"{prefix}{folder}/";
                 return types.Select(type => {
                     var typeName = typeNames[type];
                     var name = repeated ? type == holder.GetType() ? folder : $"{typeName} ({folder})" : typeName;
@@ -63,7 +63,7 @@ namespace RiseOn.Transitions.Editor {
             static IEnumerable<Type> ListTypes(Type type) {
                 yield return type;
 
-                for (var parent = type.BaseType; parent != null && !roots.Contains(parent); parent = parent.BaseType) {
+                for (var parent = type.BaseType; parent is not null && !roots.Contains(parent); parent = parent.BaseType) {
                     if (ListMembers(parent).Concat(MemberAccess.ListReadable(parent)).Any(member => member.DeclaringType == parent)) yield return parent;
                 }
 
@@ -85,7 +85,7 @@ namespace RiseOn.Transitions.Editor {
                 if (type == target.TargetType && holder == source) return "current";
 
                 var lost = FindLost(target, type);
-                return lost.Count == 0 ? null : $"loses {string.Join(", ", lost)}";
+                return lost.Count is 0 ? null : $"loses {string.Join(", ", lost)}";
             }
         }
 
@@ -95,10 +95,10 @@ namespace RiseOn.Transitions.Editor {
         public static List<string> FindLost(ITransitionTarget target, Type type) {
             var lost = new List<string>();
             foreach (var node in ((IUntypedTarget)target).Nodes) {
-                if (node == null) continue;
+                if (node is null) continue;
 
                 if (node is IUntypedNode moving) {
-                    if (moving.Retarget(type) == null) lost.Add(MemberAccess.GetDisplayName(moving.Name));
+                    if (moving.Retarget(type) is null) lost.Add(MemberAccess.GetDisplayName(moving.Name));
                 } else if (!typeof(ITransitionNode<>).MakeGenericType(type).IsInstanceOfType(node)) {
                     lost.Add(node.GetType().Name);
                 }
@@ -112,12 +112,13 @@ namespace RiseOn.Transitions.Editor {
         /// Repeated names include their parent path, with sibling indices on colliding segments in labels, search text and tooltips.<br/>
         /// The search window shows the folders above a result, such as <c>Counter › CanvasGroup</c>.
         /// </summary>
-        public static IEnumerable<SearchChoice<(Object Holder, Type Type)>> ListHierarchyChoices(Object owner) {
-            var gameObjects = ListRoots(owner).SelectMany(root => root.GetComponentsInChildren<Transform>(true)).Select(transform => transform.gameObject).ToList();
-            var shared = gameObjects.GroupBy(gameObject => gameObject.name).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
+        public static IEnumerable<SearchChoice<(Object Holder, Type Type)>> ListHierarchyChoices(Object owner, bool withinOwner = false) {
+            var roots = withinOwner ? new[] { TransitionOwner.GameObject(owner) }.Where(value => value) : ListRoots(owner);
+            var gameObjects = roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true)).Select(transform => transform.gameObject).ToList();
+            var shared = gameObjects.GroupBy(gameObject => gameObject.name).Where(group => group.Count() is > 1).Select(group => group.Key).ToHashSet();
 
             var names = gameObjects.GroupBy(gameObject => (gameObject.transform.parent, gameObject.name))
-                .SelectMany(group => group.Select(gameObject => (Transform: gameObject.transform, Name: group.Count() > 1 ? $"{gameObject.name} [{gameObject.transform.GetSiblingIndex()}]" : gameObject.name)))
+                .SelectMany(group => group.Select(gameObject => (Transform: gameObject.transform, Name: group.Count() is > 1 ? $"{gameObject.name} [{gameObject.transform.GetSiblingIndex()}]" : gameObject.name)))
                 .ToDictionary(entry => entry.Transform, entry => entry.Name);
 
             foreach (var gameObject in gameObjects) {
@@ -135,17 +136,17 @@ namespace RiseOn.Transitions.Editor {
                     Component component => component.gameObject,
                     _ => null
                 };
-                if (gameObject == null) return Enumerable.Empty<GameObject>();
+                if (!gameObject) return Enumerable.Empty<GameObject>();
 
                 var stage = PrefabStageUtility.GetPrefabStage(gameObject);
-                if (stage != null) return new[] { stage.prefabContentsRoot };
+                if (stage) return new[] { stage.prefabContentsRoot };
                 if (EditorUtility.IsPersistent(gameObject)) return new[] { gameObject.transform.root.gameObject };
 
                 return gameObject.scene.GetRootGameObjects();
             }
 
             static string GetPath(Transform transform, IReadOnlyDictionary<Transform, string> names) {
-                return transform == null ? "root" : string.Join(" › ", transform.GetComponentsInParent<Transform>(true).Reverse().Select(parent => names[parent]));
+                return !transform ? "root" : string.Join(" › ", transform.GetComponentsInParent<Transform>(true).Reverse().Select(parent => names[parent]));
             }
         }
 
@@ -154,18 +155,18 @@ namespace RiseOn.Transitions.Editor {
         /// </summary>
         public static Texture2D GetIcon(Type type) {
             var icon = typeof(Object).IsAssignableFrom(type) ? AssetPreview.GetMiniTypeThumbnail(type) : null;
-            return icon != null ? icon : (Texture2D)EditorGUIUtility.IconContent("FilterByType").image;
+            return icon ? icon : (Texture2D)EditorGUIUtility.IconContent("FilterByType").image;
         }
 
-        public static IEnumerable<PropertyInfo> ListMembers(Type type) {
+        public static IEnumerable<MemberInfo> ListMembers(Type type) {
             return MemberAccess.List(type).Where(member => !roots.Contains(member.DeclaringType));
         }
 
         /// <summary>
         /// A new <see cref="TransitionProperty{T, V}"/> writing <paramref name="member"/> of <paramref name="target"/>, with no modifier yet.
         /// </summary>
-        public static object CreateProperty(Type target, PropertyInfo member) {
-            return Activator.CreateInstance(typeof(TransitionProperty<,>).MakeGenericType(target, member.PropertyType), MemberAccess.GetId(target, member), null);
+        public static object CreateProperty(Type target, MemberInfo member) {
+            return Activator.CreateInstance(typeof(TransitionProperty<,>).MakeGenericType(target, member.ValueType()), MemberAccess.GetId(target, member), null);
         }
 
         /// <summary>
@@ -192,7 +193,7 @@ namespace RiseOn.Transitions.Editor {
                 }
 
                 var moved = moving.Retarget(type);
-                if (moved == null || !to.TryAdd(moved)) dropped.Add(MemberAccess.GetDisplayName(moving.Name));
+                if (moved is null || !to.TryAdd(moved)) dropped.Add(MemberAccess.GetDisplayName(moving.Name));
             }
 
             return copy;

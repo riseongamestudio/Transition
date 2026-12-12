@@ -9,6 +9,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class TransitionMixTests {
         private readonly List<ModelAsset> assets = new();
 
@@ -342,7 +343,7 @@ namespace RiseOn.Transitions.Tests {
         }
 
         private ModelAsset CreateAsset(float value) {
-            var asset = ScriptableObject.CreateInstance<ModelAsset>();
+            var asset = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ModelAsset>());
             assets.Add(asset);
             asset.Value = value;
             return asset;

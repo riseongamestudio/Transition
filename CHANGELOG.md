@@ -1,255 +1,229 @@
-# Lịch sử thay đổi
+# Changelog
 
-Mọi thay đổi đáng kể của `com.riseon.transitions` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+All notable changes to com.riseon.transitions are documented here.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-12
+
+### Added
+- Inspector pickers for transition assets, targets, types and members, with drag/drop, multi-selection and Undo.
+- Runtime source switching with preservation and Find uses over every stored source.
+
+### Changed
+- Pack-owned pickers confirm lossy type changes before writing through one shared confirmation action. Standard Odin/Unity and Utils managed-reference actions retain their normal Undo behavior.
+- Broken uses outside an owner are reported by the Inspector, Check transition uses, build validation and runtime; Fix target maps exact per-owner counterparts or opens the picker.
+- Addressables journals and descriptors validate whole records and rebuild damaged records.
+
+### Dependencies
+- Utils 6.1.3, Utils LitMotion 2.0.1, Serializables 3.0.2, LitMotion 2.0.2, UniTask 2.5.11, Mono.Cecil 1.11.6 and UGUI 2.0.0.
 
 ## [1.0.0] - 2026-12-04
 
-### Thêm
+### Added
 
-- Trộn mọi hiệu ứng cùng lúc trong không gian log quanh một rest cho mỗi member:
-  `Exp(sum Log(g_i))` áp lên rest; chỉ cộng là tổng, chỉ nhân là tích, cộng với nhân là
-  kết quả đối xứng. Mỗi node có đồng hồ riêng; khoảng cách frame không ảnh hưởng kết quả.
-- `TransitionVelocity`, `TransitionMix`, operation `IAffine<V>` (tối đa bốn kênh) và
-  `IRotation<V>`; modifier Rotation trộn log quaternion theo góc ngắn nhất.
-- `TransitionRest.Set` đổi rest chung và ghi mix ngay; `TryGet` đọc rest đã giữ.
-- Link trên hai loại root: field MonoBehaviour (ô trống có nút gán component đang chứa
-  transition), hoặc API nhận CancellationToken, MonoBehaviour, GameObject. Code ưu tiên hơn
-  field; hủy vòng đời gỡ đóng góp của root. Root không Link được giữ bằng tham chiếu yếu.
-- Báo một lần cho mỗi slot khi member bị ghi ngoài Transitions; lần ghi tiếp của mix
-  ghi đè thay đổi đó, hướng dẫn dùng TransitionRest.Set.
-- Bộ test EditMode cho mix, rest, vòng đời, đổi đích, cảnh báo và khóa identity.
+- Mix all effects simultaneously in log space around one rest value per member: `Exp(sum Log(g_i))` is applied to rest; addition alone is a sum, multiplication alone is a product, and addition with multiplication gives a symmetric result. Each node has its own clock; frame spacing does not affect the result.
 
-### Đổi
+- `TransitionVelocity`, `TransitionMix`, the `IAffine<V>` operation (up to four channels) and `IRotation<V>`; the Rotation modifier mixes quaternion logs along the shortest angle.
 
-- Source dùng `bool TryEvaluate(float t, T target, out V value)`; custom source thay `Evaluate` bằng TryEvaluate, gán value và trả true khi thành công, báo một lần rồi trả false khi cấu hình lỗi; V là invariant, nguồn ghép truyền false, modifier đóng góp identity và node vẫn được chạm.
+- `TransitionRest.Set` changes the shared rest and writes the mix immediately; `TryGet` reads the retained rest.
 
-- Addition, Multiplication, Blend, Rotation chứa giá trị đầu ẩn, range và ease; source
-  vẫn được đọc tại t và target hiện tại. Tham số nội suy tới identity bằng LerpUnclamped.
-  Tại t >= 1 luôn đóng góp identity. Axis ánh xạ velocity sang kênh, dùng thời gian của modifier con.
-- Nhiều node trên một member là hợp lệ, kể cả thuộc các root khác nhau; ô chọn không
-  chặn member đã có và không còn cảnh báo trùng.
-- ITransitionNode và ITransitionTarget nhận TransitionContext mang root sở hữu đóng góp.
-- Nâng dependency lên `com.riseon.utils` 4.0.0, `com.riseon.serializables` 2.0.1 và `com.riseon.utils.litmotion` 2.0.0; giữ LitMotion 2.0.2, UniTask 2.5.11 và UGUI 2.0.0.
+- Link on both root types: a MonoBehaviour field (an empty field has a button to assign the component containing the transition), or an API accepting CancellationToken, MonoBehaviour or GameObject. Code takes precedence over the field; ending the lifetime removes the root's contributions. A root without Link is held weakly.
 
-### Sửa
+- Report writes to a member outside Transitions once per slot; the mix's next write overwrites that change and the message directs users to TransitionRest.Set.
 
-- Tại t >= 1, `TransitionProperty.Apply` bỏ qua mọi modifier và dùng identity, nhưng vẫn capture rest. Các modifier built-in, kể cả Axis, cũng trả identity khi gọi trực tiếp `Evaluate` tại t >= 1; Axis không gọi modifier con. Kiểm tra ease tại t = 1 (kể cả NaN/vô cực) chỉ diễn ra khi gọi trực tiếp `Evaluate` trên Addition, Multiplication, Blend hoặc Rotation, không qua `Apply`.
-- Kết thúc preview chỉ xóa slot được tạo trong lần Apply của preview; slot do runtime tạo giữa các mẫu vẫn giữ rest, đóng góp và chỉ mục owner/scope khi preview chạm tới.
-- Kiểm tra ghi ngoài mixer chọn và cache phép so sánh một lần cho mỗi kiểu: IEquatable trước, rồi kênh IAffine, Log của IRotation, cuối cùng equality mặc định; phát hiện thay đổi bit thấp của long vượt 2^53 và tránh boxing cho struct affine/rotation tùy chỉnh không cài IEquatable.
-- Replace Type hiển thị member/path chưa chọn là None trong danh sách mất/bỏ và vô hiệu hóa lựa chọn tương ứng, thay vì ném lỗi khi dựng cửa sổ.
+- EditMode tests for mixing, rest, lifetimes, target changes, warnings and identity keys.
 
-- Kết thúc preview xóa phiên và hủy đăng ký sự kiện trước khi khôi phục, để setter gọi kết thúc lần nữa vẫn trả đúng giá trị ban đầu.
-- Đóng góp giữ node bằng tham chiếu yếu; node trỏ ngược về root không còn giữ sống root chưa Link. Node đã được thu gom vẫn giữ đóng góp qua sweep và khôi phục preview cho tới lần Apply kế tiếp của root trong đúng phạm vi, Release hoặc hủy Link; sweep gỡ đóng góp khi root đã được thu gom.
-- Link đã bị hủy trước lần Apply đầu được xem là vòng đời đã hủy, gỡ đóng góp và chặn Apply cho tới khi Link hợp lệ được thay thế.
-- Kiểm tra thay đổi ngoài mixer qua từng kênh IAffine, tránh boxing khi Apply lặp lại với struct tùy chỉnh không cài IEquatable.
+### Changed
 
-- Nội suy builtin giữ chính xác giá trị đầu tại t = 0 và cuối tại t = 1, không kẹp t ngoại suy; Tween giữ đúng To sau Range khi ease kết thúc ở 1.
-- Log quaternion thống nhất dấu tại góc 180° theo thành phần trục khác zero đầu tiên, để q và -q cho cùng kết quả trộn.
-- Tài liệu Tween nói rõ giá trị giữ ngoài Range là kết quả nội suy tại hai đầu ease, chỉ là From/To khi ease có hai đầu 0/1.
-- Bộ chọn target thêm namespace hoặc kiểu bao ngoài cho các tên kiểu trùng trong cùng danh sách; nhãn, tìm kiếm và tooltip dùng chung cho Change Type và Replace Type.
+- Sources use `bool TryEvaluate(float t, T target, out V value)`; custom sources replace `Evaluate` with TryEvaluate, assign value and return true on success, report once and return false for invalid configuration; V is invariant, composite sources propagate false, the modifier contributes identity and the node is still touched.
 
-- Kết thúc preview bỏ qua target Unity đã bị hủy trước khi khôi phục đóng góp và chỉ mục mixer.
-- Apply có scope chỉ duyệt slot thuộc scope đó, gồm đích nhánh cũ cần dọn; chỉ mục dùng bảng băm và không giữ sống scope.
-- Bộ chọn target phân biệt component cùng kiểu trên một GameObject bằng hậu tố (2), (3), dùng chung cho Change Type, Replace Type, tìm kiếm và tooltip; component đầu giữ tên gốc.
+- Addition, Multiplication, Blend and Rotation contain an implicit starting value, range and ease; sources are still read at the current t and target. Parameters interpolate toward identity using LerpUnclamped. At t >= 1 they always contribute identity. Axis maps velocity to channels and uses its child modifier's time.
 
-- Qualifier của member lồng trong kiểu generic giữ đúng tham số từng cấp; record identity được giữ để tái sử dụng nhưng không còn là đóng góp đang áp, nên Release và sweep không ghi lại member khi chỉ dọn record này.
+- Multiple nodes on one member are valid, including nodes in different roots; the picker does not block existing members and no longer warns about duplicates.
 
-- Mixer reset tại SubsystemRegistration; khởi động sweep ở BeforeSceneLoad giữ state được tạo sau reset.
-- Tra tên trần chỉ xét khai báo public ở lớp/interface con để che tên kiểu cha, gồm mọi loại member static hoặc instance; giữ xử lý override.
-- Offset Color32 cộng delta trong đơn vị byte trước khi làm tròn half-to-even và kẹp 0..255.
-- Bộ chọn target phân biệt sibling trùng tên bằng chỉ số trong đường dẫn, nhãn tìm kiếm và tooltip.
+- ITransitionNode and ITransitionTarget receive TransitionContext carrying the root that owns the contribution.
 
-- Ease không kết thúc ở 1 làm modifier bị bỏ qua và đóng góp identity ở mọi t cho tới khi sửa ease; EndsAtRest và runtime log mô tả đúng hành vi này.
+- Upgrade dependencies to `com.riseon.utils` 4.0.0, `com.riseon.serializables` 2.0.1 and `com.riseon.utils.litmotion` 2.0.0; retain LitMotion 2.0.2, UniTask 2.5.11 and UGUI 2.0.0.
 
-- Build thất bại với BuildFailedException nêu đường dẫn asset và lý do khi không đọc được scene/prefab/asset để sinh link.xml; giữ File.ReadAllText(asset).
-- Kết thúc preview không khôi phục đóng góp của root đã Release hoặc hủy Link trong preview; member nhận mix còn lại quanh rest.
-- Apply sau lần báo lỗi cấu hình không dựng lại chuỗi log và không cấp phát sau khi làm nóng.
-- Bộ chọn thêm ô trống khi chọn None; hủy bộ chọn không thêm gì.
-- Tìm preset qua cache AssetFindUtils của Utils, làm mới theo projectChanged.
-- Mixer truyền nguyên exception của lời gọi ngoài cùng sau khi chạy hết hàng đợi; lỗi từ lời gọi tái nhập được ghi bằng Debug.LogException và hàng đợi tiếp tục.
+### Fixed
 
-- Apply, Release và đổi rest tái nhập chạy tuần tự theo hàng đợi, giữ kết quả lượt sau
-  và gỡ đầy đủ đóng góp khi token bị hủy giữa Apply.
-- Preview giữ tập slot đã áp trong cả phiên; đổi đích nhánh trả đích cũ về rest.
-- Offset dùng rest của rotation, scale và sizeDelta đang có đóng góp để đo bounds con.
-- Log/Exp affine chia trước khi nhân để tránh tràn trung gian với giá trị double lớn.
-- Reference bắt buộc bị thiếu báo một lần theo node/modifier và đóng góp identity.
-- Đổi kiểu target giữ custom node còn tương thích qua variance; node không tương thích
-  được liệt kê theo tên kiểu, ô null được giữ nguyên.
-- Nhãn member trùng giữ qualifier phân biệt; tooltip và tìm kiếm mang tên đầy đủ.
-- Hướng dẫn preview phân biệt rest đã có với giá trị member được lưu để khôi phục.
+- At t >= 1, `TransitionProperty.Apply` skips every modifier and uses identity, but still captures rest. Built-in modifiers, including Axis, also return identity when `Evaluate` is called directly at t >= 1; Axis does not call its child modifier. Ease validation at t = 1 (including NaN/infinity) occurs only when calling `Evaluate` directly on Addition, Multiplication, Blend or Rotation, not through `Apply`.
 
-- Nhận diện đóng góp theo (root, node); quét generation sau Apply đúng phạm vi object,
-  giữ đóng góp identity, đối chiếu xóa/thay reference/Undo mà không ảnh hưởng root khác.
-- Nội suy số nguyên tính bằng decimal, giữ chính xác hai đầu bằng nhau, các số kề nhau
-  ngoài ±2^53 và gần biên long; làm tròn tới số chẵn gần nhất, kẹp ngoại suy trước ép kiểu.
-- Mix tính delta trực tiếp từ rest và ghi qua `IAffine.Offset` thay cho `Write`. Kênh nguyên
-  cộng delta đã làm tròn vào rest nguyên gốc rồi kẹp miền kiểu, giữ phần cộng nhỏ cả khi
-  rest long ngoài ±2^53; trắng Color32 vẫn là identity.
-- Offset OutOfParent đo bounds con ở rest trong không gian cha, gồm scale và rotation;
-  Retiming dùng MinValue của Odin.
-- Foldout hỗ trợ Alt+click; tiêu đề chia chiều rộng, dấu … và tooltip; thu hẹp API Editor,
-  dùng nameof cho Link, static local function và build lại generator bằng Roslyn Unity.
-- README chỉ mô tả trạng thái hiện tại; manifest giữ 0.2.1 để script phát hành đặt version.
+- Ending preview deletes only slots created during a preview Apply; slots created by runtime between samples retain their rest, contributions and owner/scope indices when preview touches them.
 
-- Hủy token trên luồng nền được dọn trên luồng chính; root đã hủy không nhận đóng góp
-  mới cho đến Link hợp lệ. Release và sweep cô lập lỗi setter theo từng slot.
-- Preview giữ và khôi phục rest cùng đóng góp của root chưa Release, chỉ xóa slot tự tạo; đóng Inspector,
-  đổi selection hoặc dispose cây Odin cũng kết thúc preview.
-- Kênh affine và mix dùng double để giữ độ chính xác số nguyên; nội suy long không
-  tràn phép trừ, giữ đúng hai đầu mút. Offset chéo giữ góc trên rect không vuông.
-- Nhánh không dựng generic khi đọc, bỏ qua đích struct bị box; ID interface phân biệt
-  namespace. Bound target báo rõ khi nhận object C# thường. Curve null báo một lần, trả false
-  để modifier đóng góp identity.
-- Sửa nội dung báo ghi ngoài mixer, tiêu đề picker và tài liệu preset/Undo.
-- Ẩn Replace Type chung trên node để việc thay node không bỏ qua gỡ đóng góp.
+- Detection of writes outside the mixer selects and caches a comparison once per type: IEquatable first, then IAffine channels, IRotation Log, and finally default equality; it detects changes in low bits of long values above 2^53 and avoids boxing for custom affine/rotation structs without IEquatable.
 
-- Đổi object target hoặc đích nhánh, xóa node, thay preset: đóng góp cũ được quét sau
-  Apply của root; không Apply thì không quét.
-- Giữ nhận diện member theo setter: property của interface dùng chung mix với lớp cài;
-  property `new` vẫn riêng. Object C# thường vẫn được giữ yếu và dùng delegate mở.
+- Replace Type displays an unselected member/path as None in the lost/removed list and disables the corresponding choice instead of throwing while constructing the window.
 
-### Bỏ
+- Ending preview clears the session and unsubscribes events before restoring values, so a setter that ends preview again still restores the original value correctly.
 
-- Modifier Override và Chain; dùng nhiều node tham gia mix.
-- Custom Rest, IRestHolder và nút Capture; rest chung thay qua TransitionRest.Set.
-- TransitionRestHub được thay bằng TransitionMixer.
+- Contributions hold nodes weakly; a node referring back to its root no longer keeps an unlinked root alive. Collected nodes retain their contributions through sweep and preview restoration until the root's next Apply in the corresponding scope, Release or Link cancellation; sweep removes contributions when the root has been collected.
 
-### Nâng cấp từ 0.2.x
+- A Link canceled before the first Apply is treated as an ended lifetime, removing contributions and blocking Apply until a valid replacement Link is assigned.
 
-Dữ liệu scene/prefab/asset cần sửa trong **project sử dụng package**. Đổi đúng các khóa
-YAML theo kiểu chứa chúng và cả giá trị `propertyPath` của prefab override (kể cả đường
-dẫn lồng nhau); không thay mọi khóa `source` một cách toàn cục. Package không dùng
-`FormerlySerializedAs` và không tự chuyển dữ liệu hay khôi phục managed reference của
-kiểu đã bỏ. Cập nhật cả preset do project tự lưu trước khi dùng lại.
+- Check changes outside the mixer through individual IAffine channels, avoiding boxing during repeated Apply calls with custom structs without IEquatable.
 
-- `AdditionModifier<T, V>` và `MultiplicationModifier<T, V>`: khóa `source` → `from`.
-  Thêm `range` (Vector2, mặc định 0..1) và `ease` (EaseExt, mặc định OutCubic).
-  `from` là offset/hệ số đầu ẩn: Addition đưa về 0, Multiplication đưa về 1 theo
-  range/ease; source vẫn đọc tại t gốc. Chỉ đổi khóa một source đang tự tween sẽ làm
-  nó bị giảm thêm lần nữa, nên phải chuyển cả cấu hình thời gian.
-  Với source cũ `Tween(from = A, to = 0)` của Addition hoặc `Tween(from = A, to = 1)`
-  của Multiplication, dùng source `A` làm modifier.`from`, đưa `Tween.range` và
-  `Tween.ease` sang modifier.`range/ease`; bỏ lớp Tween đó khi đầu cuối là identity
-  cố định. Ví dụ Addition Tween từ 100 về 0 trên 0.2..0.8, Linear thành `from = 100`,
-  `range = (0.2, 0.8)`, `ease = Linear`.
-  Nếu `Retiming.source` bọc Tween toàn khoảng, Linear, từ hằng A tới identity, và
-  Retiming chỉ chạy một lượt (`repeat = 1`, `mirror = false`, `reverse = false`),
-  đưa A sang `from`, `Retiming.range/ease` sang modifier rồi bỏ cả hai lớp bọc.
-  Retiming có lặp/đảo/gương, nhiều ease/range lồng nhau hoặc source phụ thuộc t đã
-  retime không ánh xạ đầy đủ vào một range/ease: dựng lại hiệu ứng hoặc viết modifier
-  tùy chỉnh; không chỉ kéo source con ra. Bản thân khóa của Tween/Retiming vẫn giữ nguyên.
-- `BlendModifier<T, V>`: khóa `source` → `to`; `weight` là **float** đầu ẩn, không
-  còn `ITransitionSource<T, float>`. Thêm `range/ease` như trên để weight giảm về 0.
-  Weight source cũ không thể giữ nguyên như một scalar: dựng lại hiệu ứng với weight,
-  range/ease mới hoặc modifier tùy chỉnh; xóa managed reference weight cũ khỏi dữ liệu.
-- `ChainModifier.modifiers` và `OverrideModifier.source` cùng hai kiểu modifier này
-  đã bỏ. Dựng lại bằng nhiều node cùng member tham gia mixing; Chain tuần tự không
-  tương đương mix đồng thời nên phải kiểm tra lại kết quả. Nếu cần kéo về một giá trị,
-  dùng Blend với `to` và weight phù hợp; nếu cần đổi trạng thái nghỉ, dùng
-  `TransitionRest.Set` thay vì Override.
-- `TransitionProperty<T, V>.customRest` và `rest` đã bỏ cùng API `CustomRest/Rest`,
-  `IRestHolder` và nút Capture. Chuyển giá trị rest chủ ý sang lời gọi
-  `TransitionRest.Set(target, x => x.Member, value)` lúc khởi tạo; xóa hai khóa cũ và
-  override tương ứng. Các node cùng member dùng một rest chung. `TransitionRestHub`
-  được thay bằng mixer; không giữ rest riêng cho từng node.
-- `Transition` và `TransitionUnboundTarget<T>` có khóa `link` mới, là MonoBehaviour
-  quản lý vòng đời. Gán field Link hoặc gọi `Link(token/component/gameObject)` để gỡ
-  đóng góp khi chủ bị hủy; API Link ưu tiên hơn field. Field trống giữ đóng góp tới
-  khi Apply(1) gỡ chúng hoặc root được thu gom; Link quản lý vòng đời, không đặt rest.
-- Modifier tự viết đổi `V Apply(V input, float t, T target)` thành
-  `TransitionVelocity Evaluate(float t, T target)`: chỉ tính thay đổi tương đối qua
-  `TransitionMix.Affine/Rotation`, không ghi target; tại t >= 1, pack không gọi modifier
-  mà dùng identity.
-  Node tự viết nhận `Apply(T target, float t, TransitionContext context)`, target tự
-  viết nhận `Apply(float t, TransitionContext context)`. Truyền nguyên context của root
-  cho node con; không tạo context mặc định hay root mới vì nó nhận diện chủ đóng góp
-  và phạm vi lượt Apply. Hai root công khai vẫn dùng Apply như trước.
-- Operation affine tự viết dùng `V Offset(V value, int channel, double delta)` thay
-  `Write`: cộng delta vào đúng kênh, giữ các kênh khác; kênh nguyên làm tròn delta tới
-  số chẵn gần nhất rồi cộng có kẹp miền kiểu, tránh đổi rest long sang double.
+- Built-in interpolation preserves the exact start value at t = 0 and end value at t = 1 without clamping extrapolated t; Tween retains the exact To after Range when ease ends at 1.
+
+- Quaternion Log uses a consistent sign at 180 degrees based on the first nonzero axis component, so q and -q produce the same mixed result.
+
+- Tween documentation clarifies that values held outside Range are interpolation results at the ease endpoints; they are From/To only when ease has endpoints 0/1.
+
+- The target picker adds namespaces or enclosing types for duplicate type names within a list; Change Type and Replace Type share labels, search and tooltips.
+
+- Ending preview skips Unity targets destroyed before restoring contributions and mixer indices.
+
+- A scoped Apply visits only slots belonging to that scope, including old branch targets requiring cleanup; the index uses a hash table and does not keep the scope alive.
+
+- The target picker distinguishes components of the same type on one GameObject using suffixes (2), (3), shared by Change Type, Replace Type, search and tooltips; the first component retains its original name.
+
+- Member qualifiers nested in generic types retain the correct arguments at every level; identity records are retained for reuse but are no longer applied contributions, so Release and sweep do not write the member when only cleaning up such a record.
+
+- The mixer resets at SubsystemRegistration; starting sweep at BeforeSceneLoad retains state created after the reset.
+
+- Bare-name lookup considers only public declarations on the derived class/interface when hiding base names, including all kinds of static or instance members; override handling is retained.
+
+- Color32 Offset adds delta in byte units before half-to-even rounding and clamping to 0..255.
+
+- The target picker distinguishes identically named siblings using indices in paths, search labels and tooltips.
+
+- An ease that does not end at 1 causes the modifier to be skipped and contribute identity at every t until the ease is fixed; EndsAtRest and runtime logs describe this behavior correctly.
+
+- A build fails with BuildFailedException naming the asset path and reason when a scene/prefab/asset cannot be read to generate link.xml; retain File.ReadAllText(asset).
+
+- Ending preview does not restore contributions from roots released or unlinked during preview; the member receives the remaining mix around rest.
+
+- Apply after reporting a configuration error does not rebuild the log string and allocates nothing after warmup.
+
+- The add picker adds an empty slot when None is selected; canceling the picker adds nothing.
+
+- Find presets through Utils' AssetFindUtils cache, refreshed on projectChanged.
+
+- The mixer propagates the outermost call's original exception after draining the queue; errors from reentrant calls are recorded with Debug.LogException and the queue continues.
+
+- Reentrant Apply, Release and rest changes execute sequentially through a queue, retaining later results and removing all contributions when a token is canceled during Apply.
+
+- Preview retains the set of applied slots throughout the session; changing a branch target restores the old target to rest.
+
+- Offset uses the rest of rotation, scale and sizeDelta that currently have contributions to measure child bounds.
+
+- Affine Log/Exp divides before multiplying to avoid intermediate overflow with large double values.
+
+- A missing required reference reports once per node/modifier and contributes identity.
+
+- Changing target type retains custom nodes that remain compatible through variance; incompatible nodes are listed by type name and null slots remain unchanged.
+
+- Duplicate member labels retain distinguishing qualifiers; tooltips and search carry the full name.
+
+- Preview guidance distinguishes an existing rest from the member value saved for restoration.
+
+- Identify contributions by (root, node); generation sweep after Apply uses the correct object scope, retains identity contributions and reconciles deletion/reference replacement/Undo without affecting other roots.
+
+- Integer interpolation uses decimal, preserving equal endpoints, adjacent values outside ±2^53 and values near long limits; round to the nearest even integer and clamp extrapolation before casting.
+
+- Mixing computes delta directly from rest and writes through `IAffine.Offset` instead of `Write`. Integer channels add rounded delta to the original integer rest and then clamp to the type's range, preserving small additions even when long rest lies outside ±2^53; white Color32 remains identity.
+
+- OutOfParent Offset measures child bounds at rest in parent space, including scale and rotation; Retiming uses Odin's MinValue.
+
+- Foldouts support Alt+click; headers share width and use ellipsis and tooltips; narrow the Editor API, use nameof for Link and static local functions, and rebuild the generator with Unity's Roslyn.
+
+- README describes only the current state; the manifest retains 0.2.1 so the release script can set the version.
+
+- Token cancellation on a background thread is cleaned up on the main thread; canceled roots accept no new contributions until a valid Link is assigned. Release and sweep isolate setter errors per slot.
+
+- Preview retains and restores rest and contributions from roots not released, deleting only slots it created; closing the Inspector, changing selection or disposing the Odin tree also ends preview.
+
+- Affine channels and mixing use double to preserve integer precision; long interpolation does not overflow subtraction and preserves both endpoints. Diagonal Offset preserves the angle on nonsquare rectangles.
+
+- Branches do not construct generics while reading and skip boxed struct targets; interface IDs distinguish namespaces. Bound targets report clearly when given ordinary C# objects. A null Curve reports once and returns false so the modifier contributes identity.
+
+- Correct messages for writes outside the mixer, picker titles and preset/Undo documentation.
+
+- Hide the generic Replace Type action on nodes so replacing a node cannot bypass contribution removal.
+
+- Changing a target object or branch target, deleting a node or replacing a preset: old contributions are swept after the root's Apply; without Apply there is no sweep.
+
+- Retain member identity by setter: interface properties share mixing with their implementation class; `new` properties remain separate. Ordinary C# objects are still held weakly and use open delegates.
+
+### Removed
+
+- Override and Chain modifiers; use multiple nodes participating in mixing.
+
+- Custom Rest, IRestHolder and the Capture button; change shared rest through TransitionRest.Set.
+
+- TransitionRestHub is replaced by TransitionMixer.
+
+### Upgrading from 0.2.x
+
+Scene/prefab/asset data must be edited in the **project using the package**. Rename the correct YAML keys according to their containing types, and prefab override `propertyPath` values too (including nested paths); do not globally rename every `source` key. The package does not use `FormerlySerializedAs` and does not automatically migrate data or restore managed references of removed types. Also update project-saved presets before reusing them.
+
+- `AdditionModifier<T, V>` and `MultiplicationModifier<T, V>`: rename `source` to `from`. Add `range` (Vector2, default 0..1) and `ease` (EaseExt, default OutCubic). `from` is the implicit starting offset/factor: Addition takes it to 0 and Multiplication to 1 according to range/ease; the source is still read at the original t. Merely renaming a source that already tweens would attenuate it again, so its timing configuration must also be migrated. For an old Addition source `Tween(from = A, to = 0)` or Multiplication source `Tween(from = A, to = 1)`, use source `A` as modifier.`from`, move `Tween.range` and `Tween.ease` to modifier.`range/ease`, and remove that Tween wrapper when its endpoint is a fixed identity. For example, an Addition Tween from 100 to 0 over 0.2..0.8, Linear becomes `from = 100`, `range = (0.2, 0.8)`, `ease = Linear`. If `Retiming.source` wraps a full-range Linear Tween from constant A to identity, and Retiming runs only once (`repeat = 1`, `mirror = false`, `reverse = false`), move A to `from`, move `Retiming.range/ease` to the modifier, and remove both wrappers. Retiming with repeat/reverse/mirror, multiple nested ease/range settings or a source depending on retimed t cannot map completely to one range/ease: rebuild the effect or write a custom modifier; do not simply extract the child source. Tween/Retiming's own keys remain unchanged.
+
+- `BlendModifier<T, V>`: rename `source` to `to`; `weight` is an implicit starting **float**, no longer `ITransitionSource<T, float>`. Add `range/ease` as above so weight decreases to 0. An old weight source cannot be retained as a scalar: rebuild the effect with the new weight, range/ease or a custom modifier; remove the old weight managed reference from the data.
+
+- `ChainModifier.modifiers` and `OverrideModifier.source`, together with these two modifier types, are removed. Rebuild using multiple nodes on the same member participating in mixing; sequential Chain is not equivalent to simultaneous mixing, so check the result again. To pull toward a value, use Blend with suitable `to` and weight; to change the resting state, use `TransitionRest.Set` instead of Override.
+
+- `TransitionProperty<T, V>.customRest` and `rest` are removed together with the `CustomRest/Rest` API, `IRestHolder` and the Capture button. Move intentional rest values to a `TransitionRest.Set(target, x => x.Member, value)` call during initialization; remove the two old keys and corresponding overrides. Nodes on the same member share one rest. `TransitionRestHub` is replaced by the mixer; do not keep a separate rest for each node.
+
+- `Transition` and `TransitionUnboundTarget<T>` have a new `link` key, a MonoBehaviour managing lifetime. Assign the Link field or call `Link(token/component/gameObject)` to remove contributions when the owner is destroyed; the Link API takes precedence over the field. An empty field retains contributions until Apply(1) removes them or the root is collected; Link manages lifetime and does not set rest.
+
+- Custom modifiers change `V Apply(V input, float t, T target)` to `TransitionVelocity Evaluate(float t, T target)`: compute only relative changes through `TransitionMix.Affine/Rotation`, without writing the target; at t >= 1 the pack does not call the modifier and uses identity. Custom nodes receive `Apply(T target, float t, TransitionContext context)` and custom targets receive `Apply(float t, TransitionContext context)`. Pass the root's context unchanged to child nodes; do not create a default context or a new root because the context identifies the contribution owner and Apply scope. Both public roots still use Apply as before.
+
+- Custom affine operations use `V Offset(V value, int channel, double delta)` instead of `Write`: add delta to the correct channel and retain the others; integer channels round delta to the nearest even integer, then add with clamping to the type's range, avoiding conversion of long rest to double.
 
 ## [0.2.1] - 2026-11-20
 
-### Đổi
+### Changed
 
-- Cần Unity 6000.3, bản đang dùng để phát triển: `package.json` ghi `unity`, nên Package
-  Manager không cài pack vào project Unity cũ hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.serializables` 1.0.5,
-  `com.riseon.utils` 1.0.18, `com.riseon.utils.litmotion` 1.0.1.
+- Require Unity 6000.3, the version used for development: `package.json` declares `unity`, so Package Manager does not install the pack into older Unity projects.
+
+- Upgrade RiseOn dependencies to versions released together: `com.riseon.serializables` 1.0.5, `com.riseon.utils` 1.0.18 and `com.riseon.utils.litmotion` 1.0.1.
 
 ## [0.2.0] - 2026-11-20
 
-### Đổi
+### Changed
 
-- Inspector theo chuẩn giao diện chung của các pack RiseOn (Utils 1.0.15). Khung `Transition` và
-  target không object là một mục bo góc gập mở được như trang settings: tên field trên thanh, thanh
-  preview ở cột giá trị, nút + cuối thanh. Dòng target và node nằm sát viền, sọc xen kẽ; dòng trong
-  cùng dưới chuột sáng lên. Tay nắm, nút + và nút X vẽ icon của Utils, đúng tâm ở mọi tỉ lệ màn
-  hình; tay nắm và X là hai ô vuông đối xứng ở hai đầu dòng. Hộp báo lỗi vẽ bằng `HelpBoxUtils`.
-- Cần `com.riseon.utils` 1.0.15.
+- The Inspector follows RiseOn packs' shared UI standard (Utils 1.0.15). The `Transition` frame and unbound target are collapsible rounded items like a settings page: field name on the header, preview bar in the value column, and + at the header's end. Target and node rows touch the border and alternate stripes; the innermost row under the mouse highlights. Handles, + and X buttons draw Utils icons centered at every display scale; the handle and X are symmetric square cells at the row's ends. Error boxes use `HelpBoxUtils`.
 
-### Sửa
+- Require `com.riseon.utils` 1.0.15.
 
-- Hai transition ghi hai member cùng tên trên một object không còn dùng chung giá trị lúc
-  nghỉ và đường ghi: `A.Value` và `new Value` của lớp con `B` giờ ghi đúng member của mình.
-  Override và property của interface vẫn tính là một member với thứ nó trỏ tới.
-- Tên member được hiểu như trong C#: `Value` trên kiểu có hai interface cha cùng khai báo là lỗi,
-  phải chọn rõ. **Add Property** liệt kê đủ cả hai là `IA.Value` và `IB.Value`, cả ở từng bước của nhánh;
-  code ép kiểu `x => ((IA)x).Value`, kể cả với property bị `new` che.
-- **Add Property**: một danh sách theo tên, không chia thư mục theo kiểu khai báo. Dòng nhánh có
-  mũi tên như thư mục, phân biệt với dòng property cùng tên.
-- Ghi property trên lớp C# thường không còn cấp phát: dùng delegate nhận object ở mỗi lần gọi
-  thay cho reflection, vẫn giữ object bằng tham chiếu yếu.
+### Fixed
+
+- Two transitions writing identically named members on one object no longer share rest values and write paths: `A.Value` and derived class `B`'s `new Value` now each write their own member. Overrides and interface properties still count as the same member as their target.
+
+- Member names follow C# rules: `Value` on a type with two declaring parent interfaces is ambiguous and must be chosen explicitly. **Add Property** lists both as `IA.Value` and `IB.Value`, including at each branch step; code uses casts such as `x => ((IA)x).Value`, including properties hidden by `new`.
+
+- **Add Property** uses one list ordered by name, without folders for declaring types. Branch rows have folder-like arrows to distinguish them from identically named property rows.
+
+- Writing properties on ordinary C# classes no longer allocates: use a delegate accepting the object on each call instead of reflection, while still holding the object weakly.
 
 ## [0.1.0] - 2026-11-03
 
-### Thêm
+### Added
 
-- `Transition` → `TransitionTarget<T>` → `ITransitionNode<T>`: chuyển cảnh là danh sách
-  target, mỗi target một object kiểu `T` và các node: `TransitionProperty<T, V>` ghi một
-  property public của `T` với một giá trị lúc nghỉ và một modifier; `TransitionBranch<T, U>`
-  đi theo một hay nhiều property của `T` tới object kiểu `U` rồi chạy node của nó.
-  `Apply(t)` là hàm thuần của `t`. Dựng bằng code qua `Add(object)`,
-  `Add(x => x.member, modifier)` và `Branch(x => x.a.b)`.
-- `TransitionUnboundTarget<T>`: node của một target không giữ object, áp lên object truyền
-  vào `Apply(object, t)`, như mọi element bị một page che. Struct bị box thì log rồi bỏ qua.
-- Giá trị lúc nghỉ theo object: giá trị member có trước lần ghi đầu tiên của bất kỳ chuyển
-  cảnh nào, một giá trị cho mỗi cặp (object, member), giữ tới khi object bị hủy; một vòng
-  UniTask trên luồng chính dọn object đã hủy, mỗi frame một object; lớp C# thường được giữ bằng
-  tham chiếu yếu, bỏ khi GC thu nó. Hoặc nhập tay (*Custom Rest*).
-- `ITransitionModifier<in T, V>` và các modifier `Override`, `Addition`,
-  `Multiplication`, `Blend`, `Chain`, `Axis`.
-- `ITransitionSource<in T, out V>` và các source `Constant`, `Tween`, `Curve`, `Offset`,
-  `Parent Size`, `Self Size`, `Sum`, `Product`, `Retiming`, `Axis`, `Vector`.
-- Operation `IAddition<V>`, `IMultiplication<V>`, `IInterpolation<V>`, lấy qua
-  `Operation<T>.Instance`, có sẵn cho số, vector, màu, rect, bounds, quaternion. Assembly
-  tham chiếu assembly khác thì bản của nó thắng.
-- Bộ sinh code đăng ký mọi lớp cài operation của từng assembly, và analyzer RTR001–RTR004.
-  Mã nguồn ở `Generators~`.
-- `RequiresOperationAttribute`: khối khai operation nó cần, ô chọn làm xám khi thiếu.
-- `ValueAxes`: trục của `Vector2/3/4`, `Vector2Int/3Int`, `Color`, `Rect`, đăng ký thêm
-  cho struct khác.
-- Inspector: chuyển cảnh là một khung mang tên field, các target và property là list riêng của
-  pack (kéo đổi thứ tự, xóa, không thanh tiêu đề thừa); thêm target bằng thả object hay nút +
-  rồi chọn GameObject và kiểu; dòng target có ô tên, ô object và nút + thêm property theo member
-  của `T`; ô modifier, source là một dòng mang tên ngắn của khối; *Change Type*, cảnh báo member
-  thiếu hay trùng, preview giữ chuột (thả ra hay bị ngắt giữa chừng thì mọi member đặt lại đúng giá trị cũ),
-  preset `TransitionPreset` và `TransitionTargetPreset` trong menu chuột phải của Odin; khối một
-  field và ease tùy chỉnh gọn thành một dòng chia đôi; *Replace Type* của target chỉ cho chọn
-  kiểu mà mọi node vẫn chạy, giữ nguyên chúng, thay cho *Replace Type* chung. Cửa sổ chọn node
-  thêm property hay nhánh nhiều tầng; nút *Capture* điền giá trị lúc nghỉ từ object; field target
-  không object có ô object preview nhớ theo phiên editor; lưu file thì preview kết thúc trước.
-  Target, property None là ô reference của Odin; list lồng trong target hẹp lề, nút xóa thẳng cột
-  nút xóa của target; cửa sổ chọn GameObject hiện icon của GameObject và component.
-- Preset có sẵn trong `Presets/`: Fade, Graphic Fade, Pop, Zoom In, Slide In từ bốn hướng, Rise In,
-  Drop In, và chuyển cảnh Popup, Popup Rise, Popup Drop, Page, Toast.
-- link.xml sinh khi build cho member và đường đi của nhánh dựng trong Inspector, và cho `System.Type.GetType`
-  mà IL2CPP High cắt mất làm hỏng `[SerializeReference]` generic.
-- Ease dùng `EaseExt` của `com.riseon.utils.litmotion`, hướng dùng `DirectionExt` của `com.riseon.utils`.
-- Cấu hình hỏng (target trống, member thiếu, operation thiếu…) log lỗi một lần rồi bỏ
-  phần đó, không ném exception.
+- `Transition` → `TransitionTarget<T>` → `ITransitionNode<T>`: a transition is a list of targets, each holding an object of type `T` and nodes: `TransitionProperty<T, V>` writes a public property of `T` with one rest value and one modifier; `TransitionBranch<T, U>` follows one or more properties of `T` to an object of type `U` and then runs its nodes. `Apply(t)` is a pure function of `t`. Construct through code with `Add(object)`, `Add(x => x.member, modifier)` and `Branch(x => x.a.b)`.
+
+- `TransitionUnboundTarget<T>`: a target's nodes without retaining an object, applied to the object passed to `Apply(object, t)`, such as every element covered by a page. Boxed structs are logged and skipped.
+
+- Rest values per object: the member value before any transition's first write, one value per (object, member) pair, retained until the object is destroyed; a UniTask loop on the main thread cleans destroyed objects, one per frame; ordinary C# classes are held weakly and removed when collected by GC. Alternatively, enter values manually (*Custom Rest*).
+
+- `ITransitionModifier<in T, V>` and the `Override`, `Addition`, `Multiplication`, `Blend`, `Chain` and `Axis` modifiers.
+
+- `ITransitionSource<in T, out V>` and the `Constant`, `Tween`, `Curve`, `Offset`, `Parent Size`, `Self Size`, `Sum`, `Product`, `Retiming`, `Axis` and `Vector` sources.
+
+- Operations `IAddition<V>`, `IMultiplication<V>`, `IInterpolation<V>`, obtained through `Operation<T>.Instance`, are available for numbers, vectors, colors, rects, bounds and quaternions. When an assembly references another assembly, its implementation wins.
+
+- A code generator registers every operation implementation class in each assembly, and analyzers RTR001–RTR004. Source is in `Generators~`.
+
+- `RequiresOperationAttribute`: a block declares the operations it needs, and its picker entry is grayed out when they are missing.
+
+- `ValueAxes`: axes for `Vector2/3/4`, `Vector2Int/3Int`, `Color` and `Rect`, with registration for additional structs.
+
+- Inspector: a transition is a frame named after its field; targets and properties are pack-owned lists (reorder by dragging, remove, no redundant header); add targets by dropping an object or pressing + and choosing a GameObject and type; target rows contain name and object fields and a + button to add properties from `T`'s members; modifier and source fields are single rows with short block names; *Change Type*, warnings for missing or duplicate members, hold-to-preview (release or interruption restores every member's original value), and `TransitionPreset` and `TransitionTargetPreset` in Odin's context menu; single-field blocks and custom ease fit into a split row; target *Replace Type* offers only types compatible with every node and retains them, replacing the generic *Replace Type*. The node picker adds properties or multilevel branches; *Capture* fills rest values from the object; the unbound target field has a preview object field remembered for the Editor session; saving a file ends preview first. None targets and properties use Odin reference fields; lists nested within targets have narrow indentation and remove buttons aligned with the target's remove button; the GameObject picker shows GameObject and component icons.
+
+- Built-in presets in `Presets/`: Fade, Graphic Fade, Pop, Zoom In, Slide In from four directions, Rise In, Drop In, and Popup, Popup Rise, Popup Drop, Page and Toast transitions.
+
+- link.xml is generated during builds for members and branch paths constructed in the Inspector, and for `System.Type.GetType`, whose removal by IL2CPP High breaks generic `[SerializeReference]`.
+
+- Easing uses `EaseExt` from `com.riseon.utils.litmotion`; directions use `DirectionExt` from `com.riseon.utils`.
+
+- Invalid configuration (empty target, missing member, missing operation, etc.) logs an error once and skips that part without throwing an exception.

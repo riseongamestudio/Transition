@@ -16,7 +16,7 @@ namespace RiseOn.Transitions.Editor {
     [DrawerPriority(0, 0, 2001)]
     internal sealed class NoneTargetDrawer : OdinValueDrawer<ITransitionTarget> {
         protected override bool CanDrawValueProperty(InspectorProperty property) {
-            return property.ValueEntry.WeakSmartValue == null;
+            return property.ValueEntry.WeakSmartValue is null;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
@@ -24,19 +24,24 @@ namespace RiseOn.Transitions.Editor {
             var field = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
             var id = GUIUtility.GetControlID(FocusType.Keyboard, row);
             var serialized = Property.Tree.UnitySerializedObject?.FindProperty(Property.UnityPropertyPath);
-            if (serialized != null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
+            if (serialized is not null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
 
-            if (label != null) GUI.Label(prefix, label);
+            if (label is not null) GUI.Label(prefix, label);
             ReferenceFieldUtils.Draw(Property, field, id, "None", (field) => ShowPicker(this, field));
 
-            if (serialized != null) EditorGUI.EndProperty();
+            if (serialized is not null) EditorGUI.EndProperty();
 
-            static void ShowPicker(NoneTargetDrawer @this, Rect field) {
-                ChoiceSearchWindow.Open(field, "Target", TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object), ((Object Holder, Type Type) choice) => {
-                    @this.Property.Tree.DelayActionUntilRepaint(() => @this.Property.ValueEntry.WeakSmartValue = TargetTypeUtils.Create(choice.Type, choice.Holder));
-                    InternalEditorUtility.RepaintAllViews();
+
+        }
+        internal static void ShowPicker(NoneTargetDrawer @this, Rect field) {
+            ChoiceSearchWindow.Open(field, "Target", TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object), ((Object Holder, Type Type) choice) => {
+                @this.Property.Tree.DelayActionUntilRepaint(() => {
+                    var mapped = TransitionFieldDrawing.MapSelection(@this.Property, choice.Holder, choice.Type);
+                    if (mapped is null) return;
+                    TransitionAssetEditing.AssignValues(@this.Property, "Assign Transition Target", index => TargetTypeUtils.Create(choice.Type, mapped[index]));
                 });
-            }
+                InternalEditorUtility.RepaintAllViews();
+            });
         }
     }
 }

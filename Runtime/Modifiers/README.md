@@ -1,44 +1,9 @@
-# Modifier
+# Modifiers
 
-[← Lớp nền](../README.md)
+[Runtime guide](../README.md)
 
-Modifier trả thay đổi tương đối dưới dạng TransitionVelocity, không trả giá trị member
-cuối cùng. Nhiều node trên một member cùng mix quanh rest chung.
+Modifiers return a relative `TransitionVelocity`, not the final member value. Their contributions mix around the member's rest value. Addition, Multiplication and Blend use affine operations; Rotation uses rotation operations; Axis restricts a child modifier to a registered value axis.
 
-## Chọn phép
+Implement `ITransitionModifier<in T,V>.Evaluate(float t, T target)` as a pure function. Use a serializable type with a parameterless constructor for Inspector selection and declare the operations it needs with `RequiresOperation`. The pack skips modifier evaluation at t >= 1 and contributes identity. A failed source also makes its consuming modifier contribute identity.
 
-| Muốn | Dựng |
-|---|---|
-| Trượt từ dưới lên | anchoredPosition: Addition ← Offset Down |
-| Mờ từ 0 lên rest | alpha: Multiplication ← Constant 0 |
-| Bật lên từ nhỏ | localScale: Multiplication ← Constant (0,0,0), ease OutBack |
-| Trắng rồi về màu nghỉ | color: Blend, To trắng, Weight 1 |
-| Xoay tương đối | localRotation: Rotation ← quaternion |
-| Chỉ tác động y | anchoredPosition: Axis y ← Addition |
-
-Addition, Multiplication và Blend cần IAffine; Rotation cần IRotation. Bounds có sáu
-kênh nên không hỗ trợ affine. Bộ chọn làm xám khối thiếu operation cho kiểu giá trị.
-
-Source đọc tại t gốc và target hiện tại; Range chỉ remap tiến độ cho Ease. Nội suy
-tham số không kẹp nên ease có thể vượt quá. Axis dùng đồng hồ của modifier con.
-Source có thể thay đổi theo t; source không cần tự kết thúc ở identity.
-
-Tại t >= 1, pack vẫn giữ rest và đánh dấu node được chạm, nhưng không gọi modifier
-(kể cả modifier con trong Axis), mà gửi identity vào mixer. Khi modifier được gọi,
-ease sai đầu cuối, NaN hoặc vô cực được báo một lần; modifier bị bỏ qua và đóng góp
-identity ở mọi t cho tới khi sửa ease. Inspector cũng cảnh báo cùng hành vi. Nguồn trả
-false từ TryEvaluate cũng làm modifier đóng góp identity; node vẫn được đánh dấu chạm,
-không dùng value trả kèm.
-
-## Viết modifier mới
-
-Cài ITransitionModifier, dùng Serializable và constructor không tham số cho Inspector.
-Chọn T rộng nhất phù hợp; không đọc target thì dùng object hoặc generic.
-
-Trả velocity qua TransitionMix.Affine(alpha, beta) hoặc TransitionMix.Rotation(rotation).
-Gắn RequiresOperation để bộ chọn biết làm xám khối thiếu phép. Thiếu phép thì
-TransitionMix báo một lần cho mỗi kiểu giá trị V và mỗi loại operation (affine hoặc rotation), rồi trả identity.
-
-Giữ hàm thuần theo t và dữ liệu nguồn: không tích lũy theo frame, không đọc member đang
-được mix. Pack bỏ qua kết quả tại t >= 1 và dùng identity để bảo đảm kết thúc đúng rest;
-modifier không cần tự trả default tại đó. Xem [luật](../README.md#luật).
+Addition evaluates its source at the original progress and remaps only its ease through Range. An ease whose endpoint is invalid makes the modifier contribute identity until corrected.

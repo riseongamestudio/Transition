@@ -10,8 +10,8 @@ namespace RiseOn.Transitions {
         private readonly Action<T, V> setter;
 
         public OpenAccess(PropertyInfo property) {
-            getter = (Func<T, V>)Delegate.CreateDelegate(typeof(Func<T, V>), property.GetGetMethod());
-            setter = (Action<T, V>)Delegate.CreateDelegate(typeof(Action<T, V>), property.GetSetMethod());
+            getter = (Func<T, V>)Delegate.CreateDelegate(typeof(Func<T, V>), property.GetGetMethod(true));
+            setter = (Action<T, V>)Delegate.CreateDelegate(typeof(Action<T, V>), property.GetSetMethod(true));
         }
 
         public V Get(object target) {

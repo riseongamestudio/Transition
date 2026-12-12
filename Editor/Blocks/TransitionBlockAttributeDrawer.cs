@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection;
+using System.Linq;
 using RiseOn.Utils.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
@@ -18,12 +19,12 @@ namespace RiseOn.Transitions.Editor {
     [DrawerPriority(0, 0, 3000.5)]
     internal sealed class TransitionBlockAttributeDrawer : OdinAttributeDrawer<TransitionBlockAttribute> {
         protected override bool CanDrawAttributeProperty(InspectorProperty property) {
-            return property.ValueEntry != null && property.ValueEntry.BaseValueType.IsInterface;
+            return property.ValueEntry is not null && property.ValueEntry.BaseValueType.IsInterface;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
             var single = FindSingleLineField(this);
-            if (single != null) {
+            if (single is not null) {
                 DrawInline(this, label, single);
                 return;
             }
@@ -32,27 +33,27 @@ namespace RiseOn.Transitions.Editor {
             var field = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
             var id = GUIUtility.GetControlID(FocusType.Keyboard, row);
             var value = Property.ValueEntry.WeakSmartValue;
-            var hasChildren = value != null && Property.Children.Count > 0;
+            var hasChildren = value is not null && Property.Children.Count is > 0;
 
             var serialized = Property.Tree.UnitySerializedObject?.FindProperty(Property.UnityPropertyPath);
-            if (serialized != null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
+            if (serialized is not null) EditorGUI.BeginProperty(row, GUIContent.none, serialized);
 
             GUIHelper.PushIndentLevel(0);
             if (hasChildren) {
                 var wasExpanded = Property.State.Expanded;
                 var alt = Event.current.alt;
-                Property.State.Expanded = label != null
+                Property.State.Expanded = label is not null
                     ? SirenixEditorGUI.Foldout(ref prefix, id, label, Property.State.Expanded, true)
                     : SirenixEditorGUI.Foldout(ref field, id, GUIContent.none, Property.State.Expanded, false);
                 if (alt && wasExpanded != Property.State.Expanded) Section.SetExpandedRecursively(Property, Property.State.Expanded);
-            } else if (label != null) {
+            } else if (label is not null) {
                 GUI.Label(prefix, label);
             }
 
             ReferenceFieldUtils.Draw(Property, field, id, GetName(value), (under) => Pick(this, under));
             GUIHelper.PopIndentLevel();
 
-            if (serialized != null) EditorGUI.EndProperty();
+            if (serialized is not null) EditorGUI.EndProperty();
 
             if (SirenixEditorGUI.BeginFadeGroup(this, hasChildren && Property.State.Expanded)) {
                 GUIHelper.PushIndentLevel(EditorGUI.indentLevel + 1);
@@ -64,11 +65,11 @@ namespace RiseOn.Transitions.Editor {
 
             // The block's one field when it is its only one and Unity draws it on one line; null otherwise, the block drawn as any reference field.
             static InspectorProperty FindSingleLineField(TransitionBlockAttributeDrawer @this) {
-                if (@this.Property.ValueEntry.WeakSmartValue == null || @this.Property.Children.Count != 1) return null;
+                if (@this.Property.ValueEntry.WeakSmartValue is null || @this.Property.Children.Count is not 1) return null;
 
                 var field = @this.Property.Children[0];
                 var type = field.ValueEntry?.TypeOfValue;
-                if (type == null) return null;
+                if (type is null) return null;
 
                 return RectFieldUtils.CanDraw(type) ? field : null;
             }
@@ -78,9 +79,11 @@ namespace RiseOn.Transitions.Editor {
             static void DrawInline(TransitionBlockAttributeDrawer @this, GUIContent label, InspectorProperty field) {
                 var row = EditorGUILayout.GetControlRect();
                 var value = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
-                if (label != null) GUI.Label(prefix, label);
+                if (label is not null) GUI.Label(prefix, label);
 
-                RectFieldUtils.Split(value, out var left, out var right);
+                RectFieldUtils.Split(InspectorRects.Whole(value), out var left, out var right);
+                left = InspectorRects.Draw(left);
+                right = InspectorRects.Draw(right);
                 var id = GUIUtility.GetControlID(FocusType.Keyboard, left);
                 GUIHelper.PushIndentLevel(0);
                 ReferenceFieldUtils.Draw(@this.Property, left, id, GetName(@this.Property.ValueEntry.WeakSmartValue), (under) => Pick(@this, under));
@@ -90,7 +93,7 @@ namespace RiseOn.Transitions.Editor {
 
             // The block's registry name, or its class name without the generic arguments.
             static string GetName(object value) {
-                if (value == null) return "None";
+                if (value is null) return "None";
 
                 var type = value.GetType();
                 var name = type.GetCustomAttribute<TypeRegistryItemAttribute>()?.Name;
@@ -106,9 +109,18 @@ namespace RiseOn.Transitions.Editor {
 
             // The value changes on the Inspector's next repaint, which is made to happen now.
             static void Assign(TransitionBlockAttributeDrawer @this, Type type) {
-                @this.Property.Tree.DelayActionUntilRepaint(() => @this.Property.ValueEntry.WeakSmartValue = type == null ? null : Activator.CreateInstance(type));
+                @this.Property.Tree.DelayActionUntilRepaint(() => {
+                    var next = type is null ? null : Activator.CreateInstance(type);
+                    var old = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
+                    var lost = old.Count(value => value is not null && value.GetType() != next?.GetType());
+                    if (!TransitionAssetEditing.ConfirmTypeChange(old.Select(value => value?.GetType()), next?.GetType(), lost, loss: "values")) return;
+                    var mapped = TransitionAssignment.PreflightValues(@this.Property, next);
+                    if (mapped is null) return;
+                    TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Value", index => mapped[index]);
+                });
                 InternalEditorUtility.RepaintAllViews();
             }
         }
+
     }
 }

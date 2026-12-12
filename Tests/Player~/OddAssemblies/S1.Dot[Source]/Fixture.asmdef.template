@@ -1,0 +1,8 @@
+{
+    "name": "S1.Dot[Source]",
+    "references": [
+        "RiseOn.Transitions.TestFixtures",
+        "RiseOn.Transitions"
+    ],
+    "autoReferenced": true
+}

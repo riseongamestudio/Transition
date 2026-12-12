@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -29,7 +30,14 @@ namespace RiseOn.Transitions.Editor {
             var dropped = SirenixEditorFields.PolymorphicObjectField(field, value, entry.BaseValueType, title, false, GUIUtility.keyboardControl == id, id);
             EditorGUI.showMixedValue = false;
 
-            if (!ReferenceEquals(dropped, value)) property.Tree.DelayActionUntilRepaint(() => entry.WeakSmartValue = dropped);
+            if (!ReferenceEquals(dropped, value)) property.Tree.DelayActionUntilRepaint(() => {
+                var old = Enumerable.Range(0, entry.ValueCount).Select(index => entry.WeakValues[index]).ToArray();
+                var lost = old.Count(previous => previous is not null && previous.GetType() != dropped?.GetType());
+                if (!TransitionAssetEditing.ConfirmTypeChange(old.Select(previous => previous?.GetType()), dropped?.GetType(), lost, loss: "values")) return;
+                var mapped = TransitionAssignment.PreflightValues(property, dropped);
+                if (mapped is null) return;
+                TransitionAssetEditing.AssignValues(property, "Assign Transition Value", index => mapped[index]);
+            });
             if (value != null) GUI.Label(field, new GUIContent(string.Empty, value.GetType().GetNiceName()));
         }
     }

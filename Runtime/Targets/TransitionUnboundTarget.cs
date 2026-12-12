@@ -16,7 +16,7 @@ namespace RiseOn.Transitions {
     /// A struct passed through an interface is boxed, so writes on it would be lost; it is reported once and skipped.
     /// </summary>
     [Serializable]
-    public sealed class TransitionUnboundTarget<T> : IUntypedNodes where T : class {
+    public sealed class TransitionUnboundTarget<T> : IUntypedNodes, ITransitionPayload where T : class {
         [SerializeField, Tooltip("The MonoBehaviour whose destruction drops what this transition still holds on its members. Empty: they stay until the transition is applied at 1 or collected.")]
         internal MonoBehaviour link;
 
@@ -30,12 +30,20 @@ namespace RiseOn.Transitions {
 
         public IList<ITransitionNode<T>> Nodes => nodes;
 
+        ITransitionPayload ITransitionPayload.Copy() {
+            var copy = JsonUtility.FromJson<TransitionUnboundTarget<T>>(JsonUtility.ToJson(this));
+            copy.link = null;
+            return copy;
+        }
+
+        void ITransitionPayload.Apply(Object target, float progress) => Apply(target as T, progress);
+
         Type IUntypedNodes.NodeTarget => typeof(T);
 
         IEnumerable IUntypedNodes.Nodes => nodes;
 
         bool IUntypedNodes.TryAdd(object node) {
-            if (node != null && node is not ITransitionNode<T>) return false;
+            if (node is not null && node is not ITransitionNode<T>) return false;
 
             nodes.Add((ITransitionNode<T>)node);
             return true;
@@ -43,7 +51,7 @@ namespace RiseOn.Transitions {
 
         /// <summary>
         /// Adds a property written through <paramref name="member"/>, such as <c>group => group.alpha</c>.<br/>
-        /// The expression references only the getter; the game must preserve the property, for example with <c>[UnityEngine.Scripting.Preserve]</c> on it or a link.xml entry.
+        /// Marked members are preserved automatically; an unmarked property needs preservation of both accessors by the game.
         /// </summary>
         public TransitionUnboundTarget<T> Add<V>(Expression<Func<T, V>> member, ITransitionModifier<T, V> modifier) {
             nodes.Add(new TransitionProperty<T, V>(MemberAccess.GetName(member), modifier));
@@ -72,7 +80,7 @@ namespace RiseOn.Transitions {
         /// Takes precedence over the Link field; a different nonempty field is reported once.
         /// </summary>
         public void Link(MonoBehaviour owner) {
-            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            if (!owner) throw new ArgumentNullException(nameof(owner));
 
             (lifetime ??= new TransitionLink()).Link(this, owner.destroyCancellationToken, link, owner);
         }
@@ -82,7 +90,7 @@ namespace RiseOn.Transitions {
         /// Takes precedence over the Link field; a nonempty field is reported as a different link once.
         /// </summary>
         public void Link(GameObject owner) {
-            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            if (!owner) throw new ArgumentNullException(nameof(owner));
 
             Link(owner.GetCancellationTokenOnDestroy());
         }
@@ -90,16 +98,16 @@ namespace RiseOn.Transitions {
         public void Apply(T target, float t) {
             TransitionMixer.Run((Root: this, Target: target, Progress: t), static state => {
                 var (root, target, t) = state;
-                if (target == null || target is Object unity && unity == null) {
+                if (target is null || target is Object unity && !unity) {
                     if (!root.isNoneReported) TransitionLog.Once(ref root.isNoneReported, $"An unbound target ({typeof(T).Name}) was applied to nothing; it is skipped.");
                     return;
                 }
-    
+
                 if (target.GetType().IsValueType) {
                     if (!root.isStructReported) TransitionLog.Once(ref root.isStructReported, $"An unbound target ({typeof(T).Name}) was applied to {target.GetType().Name}, a struct, whose writes would be lost on a boxed copy; it is skipped.");
                     return;
                 }
-    
+
                 if (!(root.lifetime ??= new TransitionLink()).Apply(root, root.link)) return;
                 var context = TransitionMixer.BeginApply(root, target);
                 try {

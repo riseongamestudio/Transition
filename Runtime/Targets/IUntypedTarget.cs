@@ -13,6 +13,6 @@ namespace RiseOn.Transitions {
         System.Type TargetType { get; }
 
         /// <summary>Adds each member the nodes write on the object, those its branches reach included; none without an object.</summary>
-        void ListWrites(ICollection<(object Instance, PropertyInfo Member)> writes);
+        void ListWrites(ICollection<(object Instance, MemberInfo Member)> writes);
     }
 }

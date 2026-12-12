@@ -28,13 +28,13 @@ namespace RiseOn.Transitions.Editor {
             var path = ValueEntry.SmartValue.path;
             var error = FindError(path);
 
-            DrawHeader(this, new GUIContent(string.IsNullOrEmpty(path) ? "None" : MemberAccess.GetDisplayName(path, typeof(T)), MemberAccess.GetFullName(path ?? string.Empty, typeof(T))), error != null);
+            DrawHeader(this, new GUIContent(string.IsNullOrEmpty(path) ? "None" : MemberAccess.GetDisplayName(path, typeof(T)), MemberAccess.GetFullName(path ?? string.Empty, typeof(T))), error is not null);
 
             if (SirenixEditorGUI.BeginFadeGroup(this, Property.State.Expanded)) {
-                if (error != null) HelpBoxUtils.Draw(error, MessageType.Error);
+                if (error is not null) HelpBoxUtils.Draw(error, MessageType.Error);
 
                 var nodes = Property.Children[nameof(TransitionBranch<T, U>.nodes)].Children[0];
-                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "Press + to add a property or a branch.", (from, to) => Move(this, from, to), (index) => Remove(this, index), marksFirstRow: true);
+                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(Property) ? null : (from, to) => Move(this, from, to), TransitionAssetEditing.IsReadOnly(Property) ? null : (index) => Remove(this, index), marksFirstRow: true);
             }
 
             SirenixEditorGUI.EndFadeGroup();
@@ -43,9 +43,9 @@ namespace RiseOn.Transitions.Editor {
                 typeStyle ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleRight, normal = { textColor = SirenixGUIStyles.LeftAlignedGreyLabel.normal.textColor } };
 
                 var row = SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect());
-                var add = row.TakeFromRight(Mathf.Min(AddWidth, Mathf.Max(0f, row.width)));
+                var add = InspectorRects.Draw(row.TakeFromRight(Mathf.Min(AddWidth, Mathf.Max(0f, row.width))));
                 row.width = Mathf.Max(0f, row.width - TypeGap);
-                if (Section.IconButton(add, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(@this, add);
+                if (!TransitionAssetEditing.IsReadOnly(@this.Property) && Section.IconButton(add, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(@this, add);
 
                 if (isBroken) GUIHelper.PushContentColor(errorColor);
                 TransitionHeaderUtils.Draw(@this.Property, row, title, typeText, typeStyle);
@@ -60,18 +60,18 @@ namespace RiseOn.Transitions.Editor {
                 if (string.IsNullOrEmpty(path)) return "No path is picked.";
 
                 var hops = MemberAccess.FindPath(typeof(T), path);
-                if (hops == null) return $"{typeof(T).GetNiceName()} has no single path \"{path}\" of public properties with a public get; the branch is skipped. Two interfaces declaring a name need one picked.";
-                if (hops[^1].PropertyType != typeof(U)) return $"{typeof(T).GetNiceName()}.{path} is {hops[^1].PropertyType.GetNiceName()}, not {typeof(U).GetNiceName()}; the branch is skipped.";
+                if (hops is null) return $"{typeof(T).GetNiceName()} has no single path \"{path}\" of reachable members with readable access; the branch is skipped. Two interfaces declaring a name need one picked.";
+                if (hops[^1].ValueType() != typeof(U)) return $"{typeof(T).GetNiceName()}.{path} is {hops[^1].ValueType().GetNiceName()}, not {typeof(U).GetNiceName()}; the branch is skipped.";
 
                 return null;
             }
 
             static void Move(TransitionBranchDrawer<T, U> @this, int from, int to) {
-                NodeUtils.Move(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, from, to);
+                NodeUtils.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, from, to));
             }
 
             static void Remove(TransitionBranchDrawer<T, U> @this, int index) {
-                NodeUtils.Remove(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, index);
+                NodeUtils.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, index));
             }
         }
     }

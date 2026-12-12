@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class ModifierValidationTests {
         [SetUp]
         public void SetUp() {

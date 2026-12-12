@@ -17,12 +17,10 @@ namespace RiseOn.Transitions {
     /// </summary>
     internal static class TransitionMixer {
         private static readonly List<Row> rows = new();
+        internal static int RowCount => rows.Count;
         private static readonly Dictionary<Key, int> indices = new();
         private static ConditionalWeakTable<object, OwnerSlots> owners = new();
 
-        internal static int RowCount { get { return rows.Count; } }
-        internal static int LastApplySlotCount { get; private set; }
-        internal static int LastReleaseSlotCount { get; private set; }
 
         private static readonly ConcurrentQueue<Action> pending = new();
         private static PreviewState activePreview;
@@ -37,11 +35,11 @@ namespace RiseOn.Transitions {
         /// <summary>
         /// The access to <paramref name="member"/> on <paramref name="owner"/> and its rest value, read now when nothing wrote it yet.
         /// </summary>
-        public static PropertySlot<V> GetProperty<T, V>(T owner, PropertyInfo member) where T : class {
+        public static PropertySlot<V> GetProperty<T, V>(T owner, MemberInfo member) where T : class {
             var slots = GetRow(owner).Slots;
             for (var i = 0; i < slots.Count; i++) {
                 var slot = slots[i] as PropertySlot<V>;
-                if (slot != null && slot.IsFor(member)) {
+                if (slot is not null && slot.IsFor(member)) {
                     activePreview?.Touch(slot, owner);
                     return slot;
                 }
@@ -51,7 +49,7 @@ namespace RiseOn.Transitions {
             var writer = MemberAccess.FindWriter(owner.GetType(), member);
             for (var i = 0; i < slots.Count; i++) {
                 var slot = slots[i] as PropertySlot<V>;
-                if (slot == null || slot.Writer != writer) continue;
+                if (slot is null || slot.Writer != writer) continue;
 
                 activePreview?.Touch(slot, owner);
                 slot.Add(member);
@@ -67,11 +65,11 @@ namespace RiseOn.Transitions {
         /// <summary>
         /// Reads <paramref name="member"/>, one a branch follows, on <paramref name="owner"/>.
         /// </summary>
-        public static object Follow(object owner, PropertyInfo member) {
+        public static object Follow(object owner, MemberInfo member) {
             var slots = GetRow(owner).Slots;
             for (var i = 0; i < slots.Count; i++) {
                 var slot = slots[i] as HopSlot;
-                if (slot != null && slot.Member == member) {
+                if (slot is not null && slot.Member == member) {
                     activePreview?.Touch(slot, owner);
                     return slot.Get(owner);
                 }
@@ -86,12 +84,12 @@ namespace RiseOn.Transitions {
         /// <summary>
         /// The rest value of <paramref name="member"/> on <paramref name="owner"/>, when a transition has written it.
         /// </summary>
-        public static bool TryGetRest<V>(object owner, PropertyInfo member, out V rest, bool requireContribution = false) {
-            if (owner != null && indices.TryGetValue(Key.Of(owner), out var index)) {
+        public static bool TryGetRest<V>(object owner, MemberInfo member, out V rest, bool requireContribution = false) {
+            if (owner is not null && indices.TryGetValue(Key.Of(owner), out var index)) {
                 var writer = MemberAccess.FindWriter(owner.GetType(), member);
                 foreach (var slot in rows[index].Slots) {
                     var property = slot as PropertySlot<V>;
-                    if (property == null || property.Writer != writer || requireContribution && !property.HasContribution) continue;
+                    if (property is null || property.Writer != writer || requireContribution && !property.HasContribution) continue;
 
                     rest = property.Rest;
                     return true;
@@ -111,7 +109,6 @@ namespace RiseOn.Transitions {
             rows.Clear();
             indices.Clear();
             owners = new ConditionalWeakTable<object, OwnerSlots>();
-            LastApplySlotCount = LastReleaseSlotCount = 0;
             next = 0;
             reentered.Clear();
             activePreview = null;
@@ -136,7 +133,7 @@ namespace RiseOn.Transitions {
                     failure = ExceptionDispatchInfo.Capture(exception);
                 }
 
-                while (reentered.Count != 0) {
+                while (reentered.Count is not 0) {
                     try {
                         reentered.Dequeue()();
                     } catch (Exception exception) {
@@ -167,17 +164,15 @@ namespace RiseOn.Transitions {
         }
 
         internal static void EndApply(TransitionContext context) {
-            LastApplySlotCount = 0;
             if (!owners.TryGetValue(context.Owner, out var owned)) return;
 
             var bucket = owned.all;
-            if (context.Scope != null && !owned.scopes.TryGetValue(context.Scope, out bucket)) return;
+            if (context.Scope is not null && !owned.scopes.TryGetValue(context.Scope, out bucket)) return;
 
             // Cleanup removes entries by moving the last slot into their place.
-            for (var i = bucket.slots.Count - 1; i >= 0; i--) {
+            for (var i = bucket.slots.Count - 1; i is >= 0; i--) {
                 var (slot, key) = bucket.slots[i];
-                LastApplySlotCount++;
-                if (activePreview != null && !activePreview.Applied(slot)) continue;
+                if (activePreview is not null && !activePreview.Applied(slot)) continue;
 
                 var target = key.IsGone ? null : key.Target;
                 activePreview?.Touch(slot, target);
@@ -188,15 +183,13 @@ namespace RiseOn.Transitions {
         public static void Release(object owner, Func<bool> isCurrent = null) {
             Run((owner, isCurrent), static state => {
                 var (owner, isCurrent) = state;
-                if (isCurrent != null && !isCurrent()) return;
+                if (isCurrent is not null && !isCurrent()) return;
 
-                LastReleaseSlotCount = 0;
                 if (!owners.TryGetValue(owner, out var owned)) return;
 
                 owned.releaseVersion++;
-                for (var i = owned.all.slots.Count - 1; i >= 0; i--) {
+                for (var i = owned.all.slots.Count - 1; i is >= 0; i--) {
                     var (slot, key) = owned.all.slots[i];
-                    LastReleaseSlotCount++;
                     slot.Clean(key.IsGone ? null : key.Target, owner, null, false);
                 }
             });
@@ -205,7 +198,7 @@ namespace RiseOn.Transitions {
         public static void Release(object owner, object node, object target) {
             TransitionMixer.Run((owner, node, target), static state => {
                 var (owner, node, target) = state;
-                if (target == null || !indices.TryGetValue(Key.Of(target), out var index)) return;
+                if (target is null || !indices.TryGetValue(Key.Of(target), out var index)) return;
 
                 var alive = rows[index].Key.IsGone ? null : target;
                 foreach (var slot in rows[index].Slots) slot.Clean(alive, owner, node, false);
@@ -256,14 +249,14 @@ namespace RiseOn.Transitions {
         internal static void Sweep() {
             TransitionMixer.Run(0, static _ => {
                 while (pending.TryDequeue(out var action)) action();
-                if (rows.Count == 0) return;
+                if (rows.Count is 0) return;
                 if (next >= rows.Count) next = 0;
 
                 if (rows[next].Key.IsGone) RemoveAt(next);
                 else {
                     var row = rows[next++];
                     var target = row.Key.Target;
-                    if (target != null) foreach (var slot in row.Slots) slot.Clean(target, null, null, true);
+                    if (target is not null) foreach (var slot in row.Slots) slot.Clean(target, null, null, true);
                 }
             });
         }
@@ -282,7 +275,7 @@ namespace RiseOn.Transitions {
             rows.RemoveAt(last);
         }
 
-        internal static PreviewState SnapshotPreview(IEnumerable<(object Instance, PropertyInfo Member)> writes, IEnumerable<object> owners) {
+        internal static PreviewState SnapshotPreview(IEnumerable<(object Instance, MemberInfo Member)> writes, IEnumerable<object> owners) {
             return new PreviewState(writes, owners);
         }
 
@@ -292,8 +285,8 @@ namespace RiseOn.Transitions {
             private readonly HashSet<Row> originalRows = new();
             private readonly Dictionary<Slot, Action> restore = new();
 
-            internal PreviewState(IEnumerable<(object Instance, PropertyInfo Member)> writes, IEnumerable<object> owners) {
-                var members = new List<(object Instance, PropertyInfo Member)>(writes);
+            internal PreviewState(IEnumerable<(object Instance, MemberInfo Member)> writes, IEnumerable<object> owners) {
+                var members = new List<(object Instance, MemberInfo Member)>(writes);
                 foreach (var row in rows) {
                     originalRows.Add(row);
                     var target = row.Key.Target;
@@ -335,15 +328,15 @@ namespace RiseOn.Transitions {
                     var (preview, beforeRestore) = state;
                     beforeRestore?.Invoke();
                     foreach (var entry in preview.restore) {
-                        if (entry.Value == null) continue;
+                        if (entry.Value is null) continue;
 
                         entry.Key.Restore(entry.Value);
                     }
 
-                    for (var i = rows.Count - 1; i >= 0; i--) {
+                    for (var i = rows.Count - 1; i is >= 0; i--) {
                         var row = rows[i];
                         row.Slots.RemoveAll(preview.createdSlots.Contains);
-                        if (row.Slots.Count == 0 && !preview.originalRows.Contains(row)) RemoveAt(i);
+                        if (row.Slots.Count is 0 && !preview.originalRows.Contains(row)) RemoveAt(i);
                     }
                 });
             }
@@ -362,7 +355,7 @@ namespace RiseOn.Transitions {
 
             public SlotIndex Add(Slot slot, Key target, object scope) {
                 all.Add(slot, target);
-                if (scope == null) return null;
+                if (scope is null) return null;
 
                 var bucket = scopes.GetValue(scope, static _ => new SlotIndex());
                 bucket.Add(slot, target);
@@ -391,7 +384,7 @@ namespace RiseOn.Transitions {
 
             public void Remove(Slot slot) {
                 var entry = indices[slot];
-                if (entry.Count > 1) {
+                if (entry.Count is > 1) {
                     indices[slot] = (entry.Index, entry.Count - 1);
                     return;
                 }
@@ -441,29 +434,29 @@ namespace RiseOn.Transitions {
 
             public bool IsGone {
                 get {
-                    if (weak != null) return !weak.TryGetTarget(out _);
+                    if (weak is not null) return !weak.TryGetTarget(out _);
 
                     var unity = held as Object;
-                    return !ReferenceEquals(unity, null) && unity == null;
+                    return !ReferenceEquals(unity, null) && !unity;
                 }
             }
 
             public bool Equals(Key other) {
-                if (weak != null && ReferenceEquals(weak, other.weak)) return true;
+                if (weak is not null && ReferenceEquals(weak, other.weak)) return true;
 
                 var target = Target;
-                return target != null && ReferenceEquals(target, other.Target);
+                return target is not null && ReferenceEquals(target, other.Target);
             }
 
             public override bool Equals(object obj) {
-                return obj != null && obj.GetType() == typeof(Key) && Equals((Key)obj);
+                return obj is not null && obj.GetType() == typeof(Key) && Equals((Key)obj);
             }
 
             public override int GetHashCode() {
                 return hash;
             }
 
-            public object Target => weak == null ? held : weak.TryGetTarget(out var target) ? target : null;
+            public object Target => weak is null ? held : weak.TryGetTarget(out var target) ? target : null;
         }
 
         public abstract class Slot {
@@ -501,17 +494,17 @@ namespace RiseOn.Transitions {
             public virtual void Release(object target, object owner, object node) { }
             public virtual void Sweep(object target) { }
             public virtual void Forget() { }
-            public virtual bool IsFor(PropertyInfo member) { return false; }
+            public virtual bool IsFor(MemberInfo member) { return false; }
         }
 
         // One written member of an object, whichever property writes it: the method it runs tells them apart, not their name,
         // as a property hidden with new and two interfaces sharing a name write different members.
         public sealed class PropertySlot<V> : Slot {
-            public readonly MethodInfo Writer;
+            public readonly MemberInfo Writer;
             public readonly IMemberAccess<V> Access;
             public V Rest { get; private set; }
 
-            private readonly List<PropertyInfo> members;
+            private readonly List<MemberInfo> members;
             private static readonly Func<V, V, bool> areEqual;
             private static readonly IAffine<V> affine;
             private static readonly IRotation<V> rotation;
@@ -523,9 +516,9 @@ namespace RiseOn.Transitions {
             static PropertySlot() {
                 if (typeof(IEquatable<V>).IsAssignableFrom(typeof(V))) {
                     areEqual = EqualityComparer<V>.Default.Equals;
-                } else if ((affine = Operation<IAffine<V>>.Instance) != null) {
+                } else if ((affine = Operation<IAffine<V>>.Instance) is not null) {
                     areEqual = static (first, second) => CompareAffine(first, second, affine);
-                } else if ((rotation = Operation<IRotation<V>>.Instance) != null) {
+                } else if ((rotation = Operation<IRotation<V>>.Instance) is not null) {
                     areEqual = static (first, second) => rotation.Log(first).Equals(rotation.Log(second));
                 } else {
                     areEqual = EqualityComparer<V>.Default.Equals;
@@ -540,8 +533,8 @@ namespace RiseOn.Transitions {
                 }
             }
 
-            public PropertySlot(object owner, PropertyInfo member, MethodInfo writer, IMemberAccess<V> access) {
-                members = new List<PropertyInfo>(1) { member };
+            public PropertySlot(object owner, MemberInfo member, MemberInfo writer, IMemberAccess<V> access) {
+                members = new List<MemberInfo>(1) { member };
                 Writer = writer;
                 Access = access;
                 Rest = access.Get(owner);
@@ -575,7 +568,7 @@ namespace RiseOn.Transitions {
                 foreach (var contribution in contributions) {
                     object scope = null;
                     contribution.scope?.TryGetTarget(out scope);
-                    saved.Add(new Contribution(contribution.node, contribution.owned, contribution.velocity, scope == null ? null : new WeakReference<object>(scope), contribution.generation));
+                    saved.Add(new Contribution(contribution.node, contribution.owned, contribution.velocity, scope is null ? null : new WeakReference<object>(scope), contribution.generation));
                 }
 
                 var value = Access.Get(target);
@@ -588,7 +581,7 @@ namespace RiseOn.Transitions {
                     members.AddRange(savedMembers);
                     Forget();
                     var unity = target as Object;
-                    if (!ReferenceEquals(unity, null) && unity == null) return;
+                    if (!ReferenceEquals(unity, null) && !unity) return;
 
                     var released = false;
                     foreach (var contribution in saved) {
@@ -616,7 +609,7 @@ namespace RiseOn.Transitions {
                 };
             }
 
-            public override bool IsFor(PropertyInfo member) {
+            public override bool IsFor(MemberInfo member) {
                 for (var i = 0; i < members.Count; i++) {
                     if (members[i] == member) return true;
                 }
@@ -638,11 +631,11 @@ namespace RiseOn.Transitions {
 
                     object previous = null;
                     contribution.scope?.TryGetTarget(out previous);
-                    if (!ReferenceEquals(previous, scope) || scope == null && contribution.scope != null) {
+                    if (!ReferenceEquals(previous, scope) || scope is null && contribution.scope is not null) {
                         contribution.owned.Remove(this, contribution.bucket);
                         contribution.bucket = contribution.owned.Add(this, GetRow(target).Key, scope);
-                        if (scope == null) contribution.scope = null;
-                        else if (contribution.scope == null) contribution.scope = new WeakReference<object>(scope);
+                        if (scope is null) contribution.scope = null;
+                        else if (contribution.scope is null) contribution.scope = new WeakReference<object>(scope);
                         else contribution.scope.SetTarget(scope);
                     }
                     contribution.generation = generation;
@@ -657,7 +650,7 @@ namespace RiseOn.Transitions {
                     owners.Add(owner, owned);
                 }
 
-                var created = new Contribution(new WeakReference<object>(node), owned, velocity, scope == null ? null : new WeakReference<object>(scope), generation);
+                var created = new Contribution(new WeakReference<object>(node), owned, velocity, scope is null ? null : new WeakReference<object>(scope), generation);
                 created.bucket = owned.Add(this, GetRow(target).Key, scope);
                 contributions.Add(created);
                 if (!velocity.IsZero) Recompute(target);
@@ -665,34 +658,34 @@ namespace RiseOn.Transitions {
 
             public override void SweepApply(object target, TransitionContext context) {
                 var changed = false;
-                for (var i = contributions.Count - 1; i >= 0; i--) {
+                for (var i = contributions.Count - 1; i is >= 0; i--) {
                     var contribution = contributions[i];
                     if (!contribution.owner.TryGetTarget(out var root) || !ReferenceEquals(root, context.Owner)) continue;
-                    if (context.Scope != null && (contribution.scope == null || !contribution.scope.TryGetTarget(out var scope) || !ReferenceEquals(scope, context.Scope))) continue;
+                    if (context.Scope is not null && (contribution.scope is null || !contribution.scope.TryGetTarget(out var scope) || !ReferenceEquals(scope, context.Scope))) continue;
                     if (contribution.generation == context.Generation) continue;
 
                     changed |= RemoveContribution(i);
                 }
 
-                if (changed && target != null) Recompute(target);
+                if (changed && target is not null) Recompute(target);
             }
 
             public override void Release(object target, object owner, object node) {
                 var changed = false;
-                for (var i = contributions.Count - 1; i >= 0; i--) {
+                for (var i = contributions.Count - 1; i is >= 0; i--) {
                     var contribution = contributions[i];
                     if (!contribution.owner.TryGetTarget(out var held) || !ReferenceEquals(held, owner)
-                        || node != null && !contribution.MatchesNode(node)) continue;
+                        || node is not null && !contribution.MatchesNode(node)) continue;
 
                     changed |= RemoveContribution(i);
                 }
 
-                if (changed && target != null) Recompute(target);
+                if (changed && target is not null) Recompute(target);
             }
 
             public override void Sweep(object target) {
                 var changed = false;
-                for (var i = contributions.Count - 1; i >= 0; i--) {
+                for (var i = contributions.Count - 1; i is >= 0; i--) {
                     if (!contributions[i].IsGone) continue;
 
                     changed |= RemoveContribution(i);
@@ -702,7 +695,7 @@ namespace RiseOn.Transitions {
             }
 
             public override void Forget() {
-                for (var i = contributions.Count - 1; i >= 0; i--) RemoveContribution(i);
+                for (var i = contributions.Count - 1; i is >= 0; i--) RemoveContribution(i);
             }
 
             private bool RemoveContribution(int index) {
@@ -725,7 +718,7 @@ namespace RiseOn.Transitions {
                 hasWritten = true;
             }
 
-            public void Add(PropertyInfo member) {
+            public void Add(MemberInfo member) {
                 members.Add(member);
             }
         }
@@ -760,11 +753,11 @@ namespace RiseOn.Transitions {
         }
 
         private sealed class HopSlot : Slot {
-            public readonly PropertyInfo Member;
+            public readonly MemberInfo Member;
 
             private readonly Func<object, object> getter;
 
-            public HopSlot(object owner, PropertyInfo member) {
+            public HopSlot(object owner, MemberInfo member) {
                 Member = member;
                 getter = MemberAccess.BindReadable(owner, member);
             }

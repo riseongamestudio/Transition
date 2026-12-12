@@ -9,6 +9,7 @@ using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class MixPrecisionTests {
         private sealed class Model {
             public int Integer { get; set; }

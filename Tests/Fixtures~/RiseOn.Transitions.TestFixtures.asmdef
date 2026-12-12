@@ -1,0 +1,17 @@
+{
+    "name": "RiseOn.Transitions.TestFixtures",
+    "rootNamespace": "RiseOn.Transitions.TestFixtures",
+    "references": [
+        "RiseOn.Transitions",
+        "LitMotion"
+    ],
+    "includePlatforms": [],
+    "autoReferenced": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

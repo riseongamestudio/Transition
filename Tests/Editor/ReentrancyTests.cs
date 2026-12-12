@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transitions.Tests {
+    [EditorResources]
     public sealed class ReentrancyTests {
         private sealed class Model : IReentrantValues {
             private double value;
@@ -52,7 +53,7 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(true)]
         public void CancellationDuringApplyReleasesLaterContributions(bool bound) {
             using var cancellation = new CancellationTokenSource();
-            var asset = bound ? ScriptableObject.CreateInstance<ReentrantAsset>() : null;
+            var asset = bound ? EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ReentrantAsset>()) : null;
             try {
                 IReentrantValues target = bound ? asset : new Model();
                 target.Value = 10d;
@@ -82,7 +83,7 @@ namespace RiseOn.Transitions.Tests {
                 TransitionMixer.Sweep();
                 Assert.That(target.Other, Is.EqualTo(20d));
             } finally {
-                if (asset != null) Object.DestroyImmediate(asset);
+                if (asset) Object.DestroyImmediate(asset);
             }
         }
 
@@ -108,7 +109,7 @@ namespace RiseOn.Transitions.Tests {
         [TestCase(false)]
         [TestCase(true)]
         public void NestedApplyOfTheSameRootRunsLast(bool bound) {
-            var asset = bound ? ScriptableObject.CreateInstance<ReentrantAsset>() : null;
+            var asset = bound ? EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<ReentrantAsset>()) : null;
             try {
                 IReentrantValues target = bound ? asset : new Model();
                 target.Value = 10d;
@@ -135,7 +136,7 @@ namespace RiseOn.Transitions.Tests {
 
                 Assert.That(target.Value, Is.EqualTo(20d));
             } finally {
-                if (asset != null) Object.DestroyImmediate(asset);
+                if (asset) Object.DestroyImmediate(asset);
             }
         }
 
@@ -153,8 +154,8 @@ namespace RiseOn.Transitions.Tests {
                 writes.Add(target.Value);
                 root.Apply(target, .75f);
                 TransitionRest.Set(target, x => x.Value, 100d);
-                if (release == 0) TransitionMixer.Release(root);
-                else if (release == 1) TransitionMixer.Release(root, node, target);
+                if (release is 0) TransitionMixer.Release(root);
+                else if (release is 1) TransitionMixer.Release(root, node, target);
                 else TransitionMixer.ReleaseNode(root, node);
                 root.Apply(target, .5f);
                 Assert.That(target.Value, Is.EqualTo(30d));
@@ -181,7 +182,7 @@ namespace RiseOn.Transitions.Tests {
             var target = new Model { Value = 10d };
             var root = new TransitionUnboundTarget<Model>();
             root.Add(x => x.Value, new AdditionModifier<object, double>(new ConstantSource<double>(20d), Ease.Linear));
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             var snapshot = TransitionMixer.SnapshotPreview(new[] { ((object)target, member) }, new[] { root });
             target.onWrite = () => {
                 target.onWrite = null;
@@ -201,9 +202,9 @@ namespace RiseOn.Transitions.Tests {
             var modifier = new AdditionModifier<object, double>(new ConstantSource<double>(5d), Ease.Linear);
             if (branch) root.Branch(x => x.Child).Add(x => x.Value, modifier);
             else root.Add(x => x.Value, modifier);
-            for (var i = 0; i < 1000; i++) root.Apply(target, .5f);
+            for (var i = 0; i is < 1000; i++) root.Apply(target, .5f);
             var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 10000; i++) root.Apply(target, .5f);
+            for (var i = 0; i is < 10000; i++) root.Apply(target, .5f);
             var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(bytes, Is.EqualTo(0L));
             GC.KeepAlive(root);
@@ -219,7 +220,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Value, new AdditionModifier<object, double>(new ConstantSource<double>(20d), Ease.Linear));
             root.Apply(target, 0f);
             var by = new object();
-            var member = typeof(Model).GetProperty(nameof(Model.Value));
+            System.Reflection.MemberInfo member = typeof(Model).GetProperty(nameof(Model.Value));
             Editor.TransitionPreview.Begin(by, t => root.Apply(target, t), new[] { ((object)target, member) }, new object[] { root });
             target.onWrite = () => {
                 target.onWrite = null;

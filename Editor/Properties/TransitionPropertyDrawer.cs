@@ -21,11 +21,11 @@ namespace RiseOn.Transitions.Editor {
             var member = ValueEntry.SmartValue.member;
             var error = FindError(member);
 
-            DrawHeader(this, new GUIContent(string.IsNullOrEmpty(member) ? "None" : MemberAccess.GetDisplayName(member, typeof(T)), MemberAccess.GetFullName(member ?? string.Empty, typeof(T))), error != null);
+            DrawHeader(this, new GUIContent(string.IsNullOrEmpty(member) ? "None" : MemberAccess.GetDisplayName(member, typeof(T)), MemberAccess.GetFullName(member ?? string.Empty, typeof(T))), error is not null);
 
             // Not indented: the item already sets its fields apart, starting them under the middle of its handle.
             if (SirenixEditorGUI.BeginFadeGroup(this, Property.State.Expanded)) {
-                if (error != null) HelpBoxUtils.Draw(error, MessageType.Error);
+                if (error is not null) HelpBoxUtils.Draw(error, MessageType.Error);
 
                 foreach (var child in Property.Children) child.Draw();
             }
@@ -46,8 +46,8 @@ namespace RiseOn.Transitions.Editor {
                 if (string.IsNullOrEmpty(member)) return "No member is picked.";
 
                 var found = MemberAccess.Find(typeof(T), member);
-                if (found == null) return $"{typeof(T).GetNiceName()} has no single public property \"{member}\" with a public get and set; it is skipped. Two interfaces declaring the name need one picked.";
-                if (found.PropertyType != typeof(V)) return $"{typeof(T).GetNiceName()}.{member} is {found.PropertyType.GetNiceName()}, not {typeof(V).GetNiceName()}; it is skipped.";
+                if (found is null) return $"{typeof(T).GetNiceName()} has no single reachable member \"{member}\" with readable and writable access; it is skipped. Two interfaces declaring the name need one picked.";
+                if (found.ValueType() != typeof(V)) return $"{typeof(T).GetNiceName()}.{member} is {found.ValueType().GetNiceName()}, not {typeof(V).GetNiceName()}; it is skipped.";
 
                 return null;
             }

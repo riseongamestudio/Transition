@@ -11,7 +11,8 @@ namespace RiseOn.Transitions.Editor {
             CallNextDrawer(label);
             var hasInvalidEnd = false;
             var invalidEnd = 0f;
-            foreach (var value in ValueEntry.Values) {
+            for (var i = 0; i < ValueEntry.ValueCount; i++) {
+                var value = ValueEntry.Values[i];
                 var end = value.Evaluate(1f);
                 if (float.IsNaN(end) || float.IsInfinity(end) || Mathf.Abs(end - 1f) > 1e-4f) {
                     hasInvalidEnd = true;

@@ -46,14 +46,12 @@ namespace RiseOn.Transitions {
         public T Target {
             get => target.Value;
             set {
-                if (value != null && value is not UnityEngine.Object) {
+                if (value is not null && value is not UnityEngine.Object) {
                     if (!isObjectReported) TransitionLog.Once(ref isObjectReported, "Bound targets hold only Unity objects. Use TransitionUnboundTarget for plain C# objects.");
                     return;
                 }
 
-                var previous = target.Value;
-                if (ReferenceEquals(previous, value)) return;
-
+                // The typed view can be null while an incompatible serialized holder remains.
                 target = new SerObject<T>(value);
             }
         }
@@ -70,13 +68,13 @@ namespace RiseOn.Transitions {
         IEnumerable IUntypedNodes.Nodes => nodes;
 
         bool IUntypedNodes.TryAdd(object node) {
-            if (node != null && node is not ITransitionNode<T>) return false;
+            if (node is not null && node is not ITransitionNode<T>) return false;
 
             nodes.Add((ITransitionNode<T>)node);
             return true;
         }
 
-        void IUntypedTarget.ListWrites(ICollection<(object Instance, PropertyInfo Member)> writes) {
+        void IUntypedTarget.ListWrites(ICollection<(object Instance, MemberInfo Member)> writes) {
             if (target.IsNull) return;
 
             var value = target.Value;

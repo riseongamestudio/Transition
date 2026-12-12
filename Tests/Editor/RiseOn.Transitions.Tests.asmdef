@@ -7,7 +7,10 @@
         "RiseOn.Utils.LitMotion",
         "RiseOn.Utils",
         "RiseOn.Utils.Editor",
-        "RiseOn.Transitions.Editor"
+        "RiseOn.Transitions.Editor",
+        "RiseOn.Transitions.TestFixtures",
+        "RiseOn.Serializables",
+        "RiseOn.Transitions.NoPackFixtures"
     ],
     "includePlatforms": [
         "Editor"
@@ -16,7 +19,12 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "Mono.Cecil.dll",
+        "Sirenix.OdinInspector.Editor.dll",
+        "Sirenix.OdinInspector.Attributes.dll",
+        "Sirenix.Utilities.dll",
+        "Sirenix.Utilities.Editor.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [
