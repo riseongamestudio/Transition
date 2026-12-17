@@ -148,7 +148,7 @@ internal static class SourceAudit {
                             Add("string-based runtime type lookup");
                     }
                     if (propertyPath && call.ArgumentList.Arguments.Count > 0 && HasLiteral(call.ArgumentList.Arguments[0].Expression, model, new HashSet<ISymbol>(SymbolEqualityComparer.Default), incoming)) Add("literal serialized/Inspector property path");
-                    if (type == "RiseOn.Utils.Editor.ReplaceTypeTool" && name == "Replace" && call.ArgumentList.Arguments.Count > 1 && HasLiteral(call.ArgumentList.Arguments[1].Expression, model, new HashSet<ISymbol>(SymbolEqualityComparer.Default), incoming)) Add("literal Replace Type property path");
+                    if (type == "RiseOn.Core.Editor.ReplaceTypeTool" && name == "Replace" && call.ArgumentList.Arguments.Count > 1 && HasLiteral(call.ArgumentList.Arguments[1].Expression, model, new HashSet<ISymbol>(SymbolEqualityComparer.Default), incoming)) Add("literal Replace Type property path");
 
                     void Add(string reason) => Hit(call, reason, method?.ToDisplayString());
                     }

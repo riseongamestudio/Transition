@@ -1,9 +1,9 @@
 ﻿using System;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Builds a struct from one number source per axis, in the order <see cref="ValueAxes"/> registers them (<c>x</c>, <c>y</c>, …).
     /// </summary>

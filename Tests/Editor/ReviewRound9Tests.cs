@@ -1,9 +1,9 @@
 ﻿using System.IO;
 using NUnit.Framework;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class ReviewRound9Tests {
-        private static string Root => Path.GetFullPath("Packages/com.riseon.transitions");
+        private static string Root => Path.GetFullPath("Packages/com.riseon.transition");
 
         [Test]
         public void BuildCallbacksCarryAnOwnerAndUnsubscribeThatOwner() {
@@ -19,12 +19,14 @@ namespace RiseOn.Transitions.Tests {
         public void PackObjectFieldsOwnKeyboardActivation() {
             var transitions = File.ReadAllText(Path.Combine(Root, "Editor/Assets/TransitionAssetPicker.cs"));
             var target = File.ReadAllText(Path.Combine(Root, "Editor/Utils/TargetFieldUtils.cs"));
-            var serializables = File.ReadAllText(Path.GetFullPath("Packages/com.riseon.serializables/Editor/SerObject/SerObjectDrawer.cs"));
+            var serializables = File.ReadAllText(Path.GetFullPath("Packages/com.riseon.serialization/Editor/SerObject/SerObjectDrawer.cs"));
             foreach (var source in new[] { transitions, target, serializables }) {
                 StringAssert.Contains("IsPickerActivation", source);
                 StringAssert.Contains("SetNextControlName", source);
             }
-            StringAssert.Contains("ChoiceSearchWindow.Open", target);
+            StringAssert.Contains("PickerOpening.Open", target);
+            var opening = File.ReadAllText(Path.Combine(Root, "Editor/Utils/PickerOpening.cs"));
+            StringAssert.Contains("return ChoiceSearchWindow.Open(under, title, choices, picked, onCanceled, mode, selected, search)", opening);
             StringAssert.Contains("ObjectSearchWindow.Open", serializables);
         }
 

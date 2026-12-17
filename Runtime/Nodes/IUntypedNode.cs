@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// What the Editor reaches on a node without knowing its target type: Change Type carries it to the target's new type, and a preview saves and restores what it writes.
     /// </summary>

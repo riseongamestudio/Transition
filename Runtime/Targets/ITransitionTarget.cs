@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// One object of a <see cref="Transition"/> and the nodes written on it.<br/>
     /// The Inspector's target picker offers only the types every node keeps working on.<br/>

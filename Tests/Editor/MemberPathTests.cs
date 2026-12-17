@@ -3,7 +3,7 @@ using System.Linq;
 using System.Reflection;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 
 // Global interface names reproduce the collision without a namespace qualifier.
 public interface IMemberPathContract {
@@ -27,7 +27,7 @@ public sealed class MemberPathCollision : IMemberPathContract {
     [TransitionMember] float IMemberPathContract.Value { get; set; } = 10;
 }
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MemberPathTests {
         private sealed class Other {

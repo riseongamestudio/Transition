@@ -3,15 +3,15 @@ using System.Collections;
 using System.Linq;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionAssetEditorTests {
         private GameObject one;
@@ -19,7 +19,7 @@ namespace RiseOn.Transitions.Tests {
         private TransitionSingle asset;
         private PropertyTree tree;
         private AssetTestWindow window;
-        private const string PackageAsset = "Packages/com.riseon.transitions/Tests/Editor/FoldoutTest.asset";
+        private const string PackageAsset = "Packages/com.riseon.transition/Tests/Editor/FoldoutTest.asset";
 
         [SetUp] public void SetUp() {
             one = EditorResourcesAttribute.Keep(new GameObject("One")); one.AddComponent<AssetTarget>(); one.AddComponent<AssetUseHost>();
@@ -37,7 +37,7 @@ namespace RiseOn.Transitions.Tests {
         [UnityTest] public IEnumerator MultiObjectAssetSelectionAutoFillsEachOwnerAndUndoesTogether() {
             tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { one.GetComponent<AssetUseHost>(), two.GetComponent<AssetUseHost>() }));
             Open(tree); yield return Frames();
-            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), asset, true);
+            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), asset, true);
             yield return Frames();
             var a = one.GetComponent<AssetUseHost>(); var b = two.GetComponent<AssetUseHost>();
             Assert.That(a.assigned.Asset, Is.SameAs(asset)); Assert.That(b.assigned.Asset, Is.SameAs(asset));
@@ -51,7 +51,7 @@ namespace RiseOn.Transitions.Tests {
             var second = EditorResourcesAttribute.Keep(new GameObject("Content")); second.transform.SetParent(two.transform); var b = second.AddComponent<AssetTarget>();
             var oneHost = one.GetComponent<AssetUseHost>(); var twoHost = two.GetComponent<AssetUseHost>(); oneHost.assigned.Asset = asset; twoHost.assigned.Asset = asset;
             tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { oneHost, twoHost })); Open(tree); yield return Frames();
-            TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), a); yield return Frames();
+            TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), a); yield return Frames();
             Assert.That(oneHost.assigned.Target, Is.SameAs(a)); Assert.That(twoHost.assigned.Target, Is.SameAs(b));
             Assert.That(oneHost.assigned.Validate(oneHost), Is.Null); Assert.That(twoHost.assigned.Validate(twoHost), Is.Null);
         }
@@ -59,7 +59,7 @@ namespace RiseOn.Transitions.Tests {
         [UnityTest] public IEnumerator SourceSwitchKeepsHiddenDataAndIsOneUndo() {
             var host = one.GetComponent<AssetUseHost>(); host.assigned.Asset = asset; host.assigned.Target = one.GetComponent<AssetTarget>();
             tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host)); Open(tree); yield return Frames();
-            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.SetSource(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), TransitionSource.Custom); yield return Frames();
+            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.SetSource(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), TransitionSource.Custom); yield return Frames();
             Assert.That(host.assigned.Source, Is.EqualTo(TransitionSource.Custom)); Assert.That(host.assigned.Asset, Is.SameAs(asset));
             Undo.FlushUndoRecordObjects(); Undo.PerformUndo(); yield return Frames(); Assert.That(host.assigned.Source, Is.EqualTo(TransitionSource.Asset)); Assert.That(host.assigned.Asset, Is.SameAs(asset));
         }
@@ -67,9 +67,31 @@ namespace RiseOn.Transitions.Tests {
         [UnityTest] public IEnumerator NoneClearsEverySelectedFieldInOneUndo() {
             var a = one.GetComponent<AssetUseHost>(); var b = two.GetComponent<AssetUseHost>(); a.assigned.Asset = asset; b.assigned.Asset = asset;
             tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { a, b })); Open(tree); yield return Frames();
-            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), null, true); yield return Frames();
+            Undo.IncrementCurrentGroup(); TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), null, true); yield return Frames();
             Assert.That(a.assigned.Asset, Is.Null); Assert.That(b.assigned.Asset, Is.Null);
             Undo.FlushUndoRecordObjects(); Undo.PerformUndo(); yield return Frames(); Assert.That(a.assigned.Asset, Is.SameAs(asset)); Assert.That(b.assigned.Asset, Is.SameAs(asset));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AssetTreeExposesManagedPayloadNodeModifierAndSource(bool priority) {
+            TransitionAsset inspected = asset;
+            if (priority) {
+                var list = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<TransitionPriorityList>());
+                list.SetTargetType<AssetTarget>();
+                list.Priority.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<AssetTarget>().Add(target => target.Value, new AdditionModifier<object, float>(new ConstantSource<float>(4), Ease.Linear))));
+                inspected = list;
+            }
+            tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(inspected));
+            tree.UpdateTree();
+            var nodes = tree.EnumerateTree(true).Where(property => property.ValueEntry?.WeakSmartValue is TransitionProperty<AssetTarget, float>).ToArray();
+            Assert.That(nodes, Has.Length.EqualTo(1), "Odin must expose the serialized Single/inline payload and its managed-reference node.");
+            var modifier = nodes[0].Children[nameof(TransitionProperty<object, float>.modifier)];
+            Assert.That(modifier, Is.Not.Null, "The node modifier must remain inspectable.");
+            Assert.That(modifier.ValueEntry.WeakSmartValue, Is.TypeOf<AdditionModifier<object, float>>());
+            var from = modifier.Children["from"];
+            Assert.That(from, Is.Not.Null, "The modifier's managed-reference source must remain inspectable.");
+            Assert.That(from.ValueEntry.WeakSmartValue, Is.TypeOf<ConstantSource<float>>());
         }
 
         [UnityTest] public IEnumerator PackageAssetInspectorLocksDataButItsNodeFoldoutStillOpens() {
@@ -80,7 +102,7 @@ namespace RiseOn.Transitions.Tests {
             var testTree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(asset));
             try {
                 var node = testTree.EnumerateTree(true).First(property => property.ValueEntry?.WeakSmartValue is TransitionProperty<AssetTarget, float>);
-                RiseOn.Utils.Editor.Section.SetExpandedRecursively(node, false);
+                RiseOn.Core.Editor.Section.SetExpandedRecursively(node, false);
                 window.Inspector = null; window.Tree = testTree; window.ReadOnly = true; window.Focus(); yield return Frames();
                 // The public drawer receives a real click with GUI disabled; it alone re-enables the foldout.
                 window.FoldProperty = node; window.DrawFoldOnly = true; yield return Frames();
@@ -142,7 +164,7 @@ namespace RiseOn.Transitions.Tests {
         [Test] public void DuplicateCopiesSelectsAndKeepsThePackageDefinition() {
             EditorResourcesAttribute.CreateAsset(asset, PackageAsset);
             var copy = TransitionAssetEditing.Duplicate(asset);
-            try { Assert.That(Selection.activeObject, Is.SameAs(copy)); Assert.That(AssetDatabase.GetAssetPath(copy), Does.StartWith("Assets/Transitions/")); Assert.That(copy.TargetType, Is.EqualTo(asset.TargetType)); Assert.That(((TransitionSingle)copy).transition, Is.Not.SameAs(asset.transition)); }
+            try { Assert.That(Selection.activeObject, Is.SameAs(copy)); Assert.That(AssetDatabase.GetAssetPath(copy), Does.StartWith("Assets/Transition/")); Assert.That(copy.TargetType, Is.EqualTo(asset.TargetType)); Assert.That(((TransitionSingle)copy).transition, Is.Not.SameAs(asset.transition)); }
             finally { AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(copy)); }
         }
 
@@ -150,7 +172,7 @@ namespace RiseOn.Transitions.Tests {
             var host = one.GetComponent<AssetUseHost>(); tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host)); Open(tree); yield return Frames();
             Undo.IncrementCurrentGroup(); var group = Undo.GetCurrentGroup();
             var created = TransitionAssetEditing.CreateSingle(typeof(AssetTarget)); var path = AssetDatabase.GetAssetPath(created);
-            TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), created, true); Undo.CollapseUndoOperations(group); yield return Frames();
+            TransitionFieldDrawing.AssignAsset(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), created, true); Undo.CollapseUndoOperations(group); yield return Frames();
             try { Assert.That(host.assigned.Asset, Is.SameAs(created)); Assert.That(Selection.activeObject, Is.SameAs(created)); Undo.FlushUndoRecordObjects(); Undo.PerformUndo(); yield return Frames(); Assert.That(host.assigned.Asset, Is.Null); }
             finally { AssetDatabase.DeleteAsset(path); }
         }

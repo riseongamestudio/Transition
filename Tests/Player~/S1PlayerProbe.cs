@@ -2,8 +2,8 @@
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using System.Reflection;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using Object = UnityEngine.Object;

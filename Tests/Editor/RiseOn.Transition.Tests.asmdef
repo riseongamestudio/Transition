@@ -1,16 +1,16 @@
 {
-    "name": "RiseOn.Transitions.Tests",
-    "rootNamespace": "RiseOn.Transitions.Tests",
+    "name": "RiseOn.Transition.Tests",
+    "rootNamespace": "RiseOn.Transition.Tests",
     "references": [
-        "RiseOn.Transitions",
+        "RiseOn.Transition",
         "LitMotion",
-        "RiseOn.Utils.LitMotion",
-        "RiseOn.Utils",
-        "RiseOn.Utils.Editor",
-        "RiseOn.Transitions.Editor",
-        "RiseOn.Transitions.TestFixtures",
-        "RiseOn.Serializables",
-        "RiseOn.Transitions.NoPackFixtures"
+        "RiseOn.Core.LitMotion",
+        "RiseOn.Core",
+        "RiseOn.Core.Editor",
+        "RiseOn.Transition.Editor",
+        "RiseOn.Transition.TestFixtures",
+        "RiseOn.Serialization",
+        "RiseOn.Transition.NoPackFixtures"
     ],
     "includePlatforms": [
         "Editor"

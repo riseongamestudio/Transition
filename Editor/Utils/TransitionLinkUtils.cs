@@ -1,10 +1,10 @@
-﻿using RiseOn.Utils.Editor;
+﻿using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws the lifetime link shared by both root drawers, with a button to link the component holding an empty value.
     /// </summary>

@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Tests")]
 [assembly: InternalsVisibleTo("Assembly-CSharp-Editor")]
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     internal static class EditorFixtureHooks {
         internal static Action Prepare { get; set; }
         internal static Action<string> AddressablesAdd { get; set; }

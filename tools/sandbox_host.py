@@ -40,11 +40,11 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     sealed = sealed_sources(seal_path, transitions_root, serializables_root)
     local = sandbox.parent / (sandbox.name + "-packages")
     roots = {name: Path(path) for name, path in export(sealed, local).items()}
-    transitions = roots["com.riseon.transitions"]
+    transitions = roots["com.riseon.transition"]
     for part in ("Assets/Editor", "ProjectSettings", "Packages", "UserSettings"):
         (sandbox / part).mkdir(parents=True, exist_ok=True)
     (sandbox / "UserSettings/Search.settings").write_text('{"indexOnEditorStartup":false}')
-    (sandbox / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.19f1\n")
+    (sandbox / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1\n")
     (sandbox / "ProjectSettings/EditorSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!159 &1\nEditorSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 13\n  m_RefreshImportMode: 0\n  m_SerializationMode: 2\n")
     defines = "ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3"
     (sandbox / "ProjectSettings/ProjectSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!129 &1\nPlayerSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 28\n  productName: TransitionsVerification\n  companyName: RiseOn\n  scriptingDefineSymbols:\n" + "".join(f"    {target}: {defines}\n" for target in ("Standalone", "Android", "iPhone")))
@@ -52,14 +52,14 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     fixture_path = sandbox / "Assets/S3Fixtures"
     shutil.copytree(transitions / "Tests/Fixtures~", fixture_path)
     if fixture:
-        definition = fixture_path / "RiseOn.Transitions.TestFixtures.asmdef"
+        definition = fixture_path / "RiseOn.Transition.TestFixtures.asmdef"
         asm = json.loads(definition.read_text(encoding="utf-8-sig"))
         asm.pop("optionalUnityReferences", None)
         asm["defineConstraints"] = ["ODIN_INSPECTOR"]
         asm["autoReferenced"] = True
         definition.write_text(json.dumps(asm, indent=2))
     shutil.copytree(transitions / "Tests/Player~/Capture", sandbox / "Assets/Capture")
-    (sandbox / "Assets/Capture/Capture.asmref").write_text('{"reference":"RiseOn.Transitions.Tests"}')
+    (sandbox / "Assets/Capture/Capture.asmref").write_text('{"reference":"RiseOn.Transition.Tests"}')
     if fixture:
         player = transitions / "Tests/Player~"
         for path in player.glob("*.cs"):
@@ -75,14 +75,14 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     consumer.mkdir()
     (consumer / "package.json").write_text('{"name":"com.example.transitions.fix6","version":"1.0.0"}')
     dependencies = {name: "file:" + path.as_posix() for name, path in roots.items()}
-    dependencies.update({"com.example.transitions.fix6": "file:" + consumer.as_posix(), "com.unity.test-framework": "1.6.0", "com.riseon.utils": "6.1.3", "com.unity.addressables": "2.7.6", "com.unity.nuget.newtonsoft-json": "3.2.2"})
+    dependencies.update({"com.example.transitions.fix6": "file:" + consumer.as_posix(), "com.unity.test-framework": "1.9.0", "com.unity.addressables": "4.2.0", "com.unity.nuget.newtonsoft-json": "3.2.2"})
     for module in ("imgui", "jsonserialize", "director", "animation", "audio", "assetbundle", "imageconversion", "ui", "uielements", "physics", "physics2d", "unitywebrequest", "unitywebrequestassetbundle"):
         dependencies["com.unity.modules." + module] = "1.0.0"
     manifest = {"dependencies": dependencies, "testables": list(roots), "scopedRegistries": [{"name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"]}, {"name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"]}]}
     (sandbox / "Packages/manifest.json").write_text(json.dumps(manifest, indent=2))
     (sandbox / "host.json").write_text(json.dumps({"seal": str(Path(seal_path).resolve()),
-        "fixture": fixture, "sourceRoots": {"transitions": str(Path(transitions_root).resolve()) if transitions_root else sealed["packages"]["com.riseon.transitions"]["root"],
-        "serializables": str(Path(serializables_root).resolve()) if serializables_root else sealed["packages"]["com.riseon.serializables"]["root"]},
+        "fixture": fixture, "sourceRoots": {"transitions": str(Path(transitions_root).resolve()) if transitions_root else sealed["packages"]["com.riseon.transition"]["root"],
+        "serializables": str(Path(serializables_root).resolve()) if serializables_root else sealed["packages"]["com.riseon.serialization"]["root"]},
         "packages": {k: str(v) for k, v in roots.items()}}, indent=2))
     for name, path in roots.items():
         verify(path, sealed["packages"][name]["files"])

@@ -1,11 +1,11 @@
 ﻿using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
 using Sirenix.Utilities.Editor;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a <see cref="TransitionProperty&lt;T, V&gt;"/> in place of Odin's reference header: a foldout titled with the member it writes, <typeparamref name="V"/> grayed out at the end of the row, then its fields; the member is picked when the property is added, so it has no field of its own.<br/>
     /// When the member cannot be written, the title is red and an error says why: none picked, not exactly one of that name on <typeparamref name="T"/> (renamed or removed since, or declared by two interfaces), or one of another type.
@@ -25,7 +25,7 @@ namespace RiseOn.Transitions.Editor {
 
             // Not indented: the item already sets its fields apart, starting them under the middle of its handle.
             if (SirenixEditorGUI.BeginFadeGroup(this, Property.State.Expanded)) {
-                if (error is not null) HelpBoxUtils.Draw(error, MessageType.Error);
+                if (error is not null) HelpBoxUtility.Draw(error, MessageType.Error);
 
                 foreach (var child in Property.Children) child.Draw();
             }

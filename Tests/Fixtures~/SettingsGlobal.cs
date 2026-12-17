@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     [SupportedOnRenderPipeline(typeof(SettingsPipeline))]
     public sealed class SettingsGlobal : RenderPipelineGlobalSettings {
         public SuppliedTransition<AssetTarget> field = new();

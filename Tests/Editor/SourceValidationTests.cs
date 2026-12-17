@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class SourceValidationTests {
         private sealed class Model {
@@ -44,7 +44,7 @@ namespace RiseOn.Transitions.Tests {
             var source = new AxisSource<object, Vector2>(new ConstantSource<Vector2>(Vector2.one), "Missing");
             var root = new TransitionUnboundTarget<Model>();
             root.Add(x => x.Value, new MultiplicationModifier<object, float>(source, Ease.Linear));
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Vector2 has no registered axis \"Missing\"; its consuming modifier contributes identity.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Vector2 has no registered axis \"Missing\"; its consuming modifier contributes identity.");
             root.Apply(target, 0f);
             root.Apply(target, .5f);
             root.Apply(target, 1f);
@@ -94,7 +94,7 @@ namespace RiseOn.Transitions.Tests {
                 4 => new ProductSource<object, float>(new ConstantSource<float>(2f), null),
                 _ => new AxisSource<object, Vector2>(new VectorSource<object, Vector2>(new ConstantSource<float>(2f), null), nameof(Vector2.x))
             };
-            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transitions: The .* source .*identity\\.$"));
+            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transition: The .* source .*identity\\.$"));
             Assert.That(source.TryEvaluate(0f, null, out _), Is.False);
             Assert.That(source.TryEvaluate(.5f, null, out _), Is.False);
             var root = new TransitionUnboundTarget<Model>();
@@ -134,7 +134,7 @@ namespace RiseOn.Transitions.Tests {
                 2 => new AxisSource<object, Vector2>(new VectorSource<object, Vector2>(), nameof(Vector2.x)),
                 _ => new AxisSource<object, Vector2>(new VectorSource<object, Vector2>(new ConstantSource<float>(2f)), nameof(Vector2.x))
             };
-            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transitions: The .* source .*identity\\.$"));
+            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transition: The .* source .*identity\\.$"));
             Assert.That(source.TryEvaluate(0f, null, out _), Is.False);
             Assert.That(source.TryEvaluate(1f, null, out _), Is.False);
         }
@@ -149,7 +149,7 @@ namespace RiseOn.Transitions.Tests {
                 1 => new ProductSource<object, string>(child),
                 _ => new TweenSource<object, string>(child, child)
             };
-            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transitions: The .* source .*identity\\.$"));
+            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transition: The .* source .*identity\\.$"));
             Assert.That(source.TryEvaluate(0f, null, out _), Is.False);
             Assert.That(source.TryEvaluate(1f, null, out _), Is.False);
         }
@@ -166,7 +166,7 @@ namespace RiseOn.Transitions.Tests {
                     _ => new ParentSizeSource()
                 };
                 var modifier = new AdditionModifier<Component, Vector2>(source, Ease.Linear);
-                LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transitions: The .* source .*identity\\.$"));
+                LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transition: The .* source .*identity\\.$"));
                 var rest = new Vector2(10f, 10f);
                 var velocity = modifier.Evaluate(0f, gameObject.transform);
                 Assert.That(velocity.IsZero, Is.True);
@@ -191,7 +191,7 @@ namespace RiseOn.Transitions.Tests {
                 _ => new MultiplicationModifier<object, float>(new CurveSource(null), Ease.Linear)
             };
             root.Add(x => x.Value, modifier);
-            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transitions: .*identity\\.$"));
+            LogAssert.Expect(LogType.Error, new Regex("^RiseOn Transition: .*identity\\.$"));
             for (var i = 0; i < 1000; i++) root.Apply(target, .5f);
             var bytes = Measure(root, target);
             Assert.That(bytes, Is.EqualTo(0L));

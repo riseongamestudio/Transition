@@ -1,15 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using RiseOn.Serializables;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Serialization;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     // Explicit repair only. Standard Odin/Unity writes are never intercepted.
     internal static class TransitionUseRepair {
         private sealed class Holder {

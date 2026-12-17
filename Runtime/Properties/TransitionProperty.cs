@@ -4,7 +4,7 @@ using System.Reflection;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// One public property or marked field or property of the target and the modifier contributing to its mix.<br/>
     /// All nodes writing that member share one rest value and mix their current relative changes.
@@ -15,7 +15,7 @@ namespace RiseOn.Transitions {
         [SerializeField, HideInInspector]
         internal string member;
 
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         internal ITransitionModifier<T, V> modifier;
 
         [NonSerialized] private string foundMember;

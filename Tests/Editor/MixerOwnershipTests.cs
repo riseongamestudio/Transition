@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MixerOwnershipTests {
         private readonly List<Object> objects = new();
@@ -685,7 +685,7 @@ namespace RiseOn.Transitions.Tests {
             good.Submit(target, new object(), owner, velocity);
             target.fail = true;
 
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Mixer cleanup could not write a slot: Test setter failure");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Mixer cleanup could not write a slot: Test setter failure");
             Assert.DoesNotThrow(() => TransitionMixer.Release(owner));
             Assert.That(target.Other, Is.EqualTo(20f));
             target.fail = false;
@@ -705,7 +705,7 @@ namespace RiseOn.Transitions.Tests {
             GC.Collect();
             Assert.That(weak.TryGetTarget(out _), Is.False);
 
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Mixer cleanup could not write a slot: Test setter failure");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Mixer cleanup could not write a slot: Test setter failure");
             Assert.DoesNotThrow(TransitionMixer.Sweep);
             Assert.That(target.Other, Is.EqualTo(20f));
             Assert.DoesNotThrow(TransitionMixer.Sweep);

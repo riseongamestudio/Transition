@@ -3,10 +3,10 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
     internal sealed class RequiresFixtureProjectAttribute : Attribute, ITestAction {
         public bool Content { get; set; }
@@ -17,7 +17,7 @@ namespace RiseOn.Transitions.Tests {
 
     internal static class FixtureProject {
         internal static void Require(bool content = false) {
-            RequireSetup(PlayerGraph.Contains(typeof(AssetTarget)), "RiseOn.Transitions.TestFixtures must be a runtime assembly in the Player graph.");
+            RequireSetup(PlayerGraph.Contains(typeof(AssetTarget)), "RiseOn.Transition.TestFixtures must be a runtime assembly in the Player graph.");
             if (content) RequireSetup(EditorFixtureHooks.AddressablesAdd is not null, "Install Tests/Player~/Editor/S1AddressablesSetup.cs and build the fixture Addressables content.");
         }
 

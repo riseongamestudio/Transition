@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     internal static class IntegerInterpolation {
         internal static long Apply(long from, long to, float t, long minimum = long.MinValue, long maximum = long.MaxValue) {
             if (from == to || t == 0f) return from;

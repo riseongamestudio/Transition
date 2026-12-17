@@ -1,5 +1,5 @@
 ﻿using System;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using Object = UnityEngine.Object;

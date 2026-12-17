@@ -2,7 +2,7 @@
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// A number drawn by a curve over a part of the clock, such as a bump 0 → 1 → 0; the curve's time runs from 0 to 1 over that part.
     /// </summary>

@@ -2,14 +2,14 @@
 using System.Linq;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Odin's object field for an object targeted as <c>T</c>, a target's or an unbound target's preview object: it takes a <c>T</c> or what holds one, a GameObject or a component with a <c>T</c> component beside it, as <c>T</c> may be an interface, and names <c>T</c> in place of the object's own type, which Odin names.
     /// </summary>
@@ -38,7 +38,7 @@ namespace RiseOn.Transitions.Editor {
                 evt.Use();
                 var owner = property.Tree.WeakTargets.OfType<Object>().FirstOrDefault();
                 var choices = TransitionAssetPicker.Targets(owner, typeof(T));
-                ChoiceSearchWindow.Open(rect, typeof(T).Name, choices, value => {
+                PickerOpening.Open(rect, typeof(T).Name, choices, value => {
                     var accepted = Resolve(value, true);
                     if (accepted is not null) onPicked(accepted);
                 }, selected: current, search: true);
@@ -66,7 +66,7 @@ namespace RiseOn.Transitions.Editor {
 
             EditorGUI.BeginChangeCheck();
             GUI.SetNextControlName(controlName);
-            var field = SirenixEditorFields.UnityObjectField(rect, current, typeof(Object), true);
+            var field = PickerOpening.NativeField(rect, current);
             GUI.contentColor = contentColor;
             if (isRetitled) DrawTitle(whole, current, prefix);
 

@@ -1,10 +1,10 @@
-﻿using RiseOn.Utils.Editor;
+﻿using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal static class TransitionHeaderUtils {
         private const float FoldoutWidth = 16f;
         private const float Gap = 4f;
@@ -23,9 +23,10 @@ namespace RiseOn.Transitions.Editor {
             var previous = property.State.Expanded;
             var alt = Event.current.alt;
             var enabled = GUI.enabled;
-            if (TransitionAssetEditing.IsReadOnly(property)) GUI.enabled = true;
-            property.State.Expanded = SirenixEditorGUI.Foldout(ref foldout, GUIUtility.GetControlID(FocusType.Passive, row), GUIContent.none, previous, true);
-            GUI.enabled = enabled;
+            try {
+                if (TransitionAssetEditing.IsReadOnly(property)) GUI.enabled = TransitionAssetEditor.BrowsingEnabled(property);
+                property.State.Expanded = SirenixEditorGUI.Foldout(ref foldout, GUIUtility.GetControlID(FocusType.Passive, row), GUIContent.none, previous, true);
+            } finally { GUI.enabled = enabled; }
             if (alt && previous != property.State.Expanded) Section.SetExpandedRecursively(property, property.State.Expanded);
 
             GUI.Label(memberRect, Clip(member, EditorStyles.label, memberRect.width), EditorStyles.label);

@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     public sealed class SettingsPipeline : RenderPipelineAsset {
         public TransitionUnboundTarget<AssetTarget> transition = new();
         public override Type pipelineType => typeof(SettingsPipelineRuntime);

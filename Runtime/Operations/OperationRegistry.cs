@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Collects every operation implementation once, then picks one per contract for <see cref="Operation&lt;TOperation&gt;"/>.<br/>
     /// An assembly marked with <see cref="OperationRegistryAttribute"/> hands its operations over itself; any other assembly that references the pack directly or transitively is scanned.<br/>

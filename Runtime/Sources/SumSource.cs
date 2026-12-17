@@ -1,9 +1,9 @@
 ﻿using System;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The sum of several sources; invalid when empty.<br/>
     /// Needs an <see cref="IAddition&lt;V&gt;"/> for <typeparamref name="V"/>.

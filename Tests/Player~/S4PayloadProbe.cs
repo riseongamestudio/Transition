@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 
 public static class S4PayloadProbe {

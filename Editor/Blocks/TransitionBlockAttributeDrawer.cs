@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Reflection;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -10,19 +10,22 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a modifier or source field as Odin draws any <c>[SerializeReference]</c> field, with Odin's own field and foldout, but titled with the block's short name, such as <c>Multiplication</c>, by its type registry name: the target and value types are left out, as the field already fixes them, and the full type shows as the tooltip.<br/>
     /// A click on the field opens <see cref="GenericTypePicker"/> with the field's rules in place of Odin's selector.<br/>
     /// A block holding a single field drawn on one line, such as <c>Constant</c>, takes one row: the value column split in two halves, the block's field on the left, as any block field, and its one field on the right.
     /// </summary>
     [DrawerPriority(0, 0, 3000.5)]
-    internal sealed class TransitionBlockAttributeDrawer : OdinAttributeDrawer<TransitionBlockAttribute> {
+    internal sealed class TransitionBlockAttributeDrawer : OdinAttributeDrawer<TransitionBlockAttribute>, IDisposable {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
         protected override bool CanDrawAttributeProperty(InspectorProperty property) {
             return property.ValueEntry is not null && property.ValueEntry.BaseValueType.IsInterface;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var single = FindSingleLineField(this);
             if (single is not null) {
                 DrawInline(this, label, single);
@@ -71,7 +74,7 @@ namespace RiseOn.Transitions.Editor {
                 var type = field.ValueEntry?.TypeOfValue;
                 if (type is null) return null;
 
-                return RectFieldUtils.CanDraw(type) ? field : null;
+                return RectFieldUtility.CanDraw(type) ? field : null;
             }
 
             // The label, then the value column in two halves: the block, then its one field.
@@ -81,13 +84,13 @@ namespace RiseOn.Transitions.Editor {
                 var value = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
                 if (label is not null) GUI.Label(prefix, label);
 
-                RectFieldUtils.Split(InspectorRects.Whole(value), out var left, out var right);
+                RectFieldUtility.Split(InspectorRects.Whole(value), out var left, out var right);
                 left = InspectorRects.Draw(left);
                 right = InspectorRects.Draw(right);
                 var id = GUIUtility.GetControlID(FocusType.Keyboard, left);
                 GUIHelper.PushIndentLevel(0);
                 ReferenceFieldUtils.Draw(@this.Property, left, id, GetName(@this.Property.ValueEntry.WeakSmartValue), (under) => Pick(@this, under));
-                RectFieldUtils.Draw(field, right);
+                RectFieldUtility.Draw(field, right);
                 GUIHelper.PopIndentLevel();
             }
 
@@ -104,12 +107,24 @@ namespace RiseOn.Transitions.Editor {
 
             // The picker uses the field's title.
             static void Pick(TransitionBlockAttributeDrawer @this, Rect under) {
-                GenericTypePicker.Pick(under, @this.Property.ValueEntry.BaseValueType, @this.Attribute, (type) => Assign(@this, type), @this.Property.NiceName);
+                var revision = @this.input.Revision;
+                var previous = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
+                PickerOpening.GenericType(under, @this.Property.ValueEntry.BaseValueType, @this.Attribute, type => {
+                    if (!@this.input.CanEdit(@this.Property, revision)) return;
+                    @this.Property.Update(true);
+                    if (@this.input.CanEdit(@this.Property, revision) && previous.Length == @this.Property.ValueEntry.ValueCount && previous.Where((value, index) => !ReferenceEquals(value, @this.Property.ValueEntry.WeakValues[index])).Any() is false) Assign(@this, type);
+                }, @this.Property.NiceName);
             }
 
             // The value changes on the Inspector's next repaint, which is made to happen now.
             static void Assign(TransitionBlockAttributeDrawer @this, Type type) {
-                @this.Property.Tree.DelayActionUntilRepaint(() => {
+                if (!@this.input.CanEdit(@this.Property)) return;
+                var previous = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
+                var revision = @this.input.Revision;
+                @this.input.Run(@this.Property, () => {
+                    @this.Property.Update(true);
+                    if (!@this.input.CanEdit(@this.Property, revision)) return;
+                    if (previous.Length != @this.Property.ValueEntry.ValueCount || previous.Where((value, index) => !ReferenceEquals(value, @this.Property.ValueEntry.WeakValues[index])).Any()) return;
                     var next = type is null ? null : Activator.CreateInstance(type);
                     var old = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
                     var lost = old.Count(value => value is not null && value.GetType() != next?.GetType());

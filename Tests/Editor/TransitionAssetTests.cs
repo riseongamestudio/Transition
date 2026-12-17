@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
@@ -15,7 +15,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionAssetTests {
         private readonly List<Object> owned = new();
@@ -33,6 +33,36 @@ namespace RiseOn.Transitions.Tests {
             return asset;
         }
         private static TransitionUnboundTarget<T> Payload<T>(float amount) where T : class => new TransitionUnboundTarget<T>().Add<float>(value => ((IAssetTarget)value).Value, new AdditionModifier<object, float>(new ConstantSource<float>(amount), Ease.Linear));
+
+        [Test] public void SerializedWalkSkipsBulkScalarsButKeepsNestedAndCyclicTransitionFields() {
+            var host = Keep(ScriptableObject.CreateInstance<SerializedWalkHost>());
+            host.bytes = new byte[100000]; host.samples = new float[10000]; host.labels = new[] { "one", "two" };
+            host.boxes = new[] { new SerializedWalkHost.Box() };
+            var node = new SerializedWalkHost.Node(); node.next = node; host.nodes = new[] { node, node };
+            var paths = TransitionUses.Fields(host).Select(field => field.Path).ToArray();
+            Assert.That(paths.Length, Is.EqualTo(2));
+            Assert.That(paths, Does.Contain("boxes.Array.data[0].field").And.Contain("nodes.Array.data[0].field"));
+            using var serialized = new SerializedObject(host);
+            using var property = serialized.GetIterator();
+            var visits = 0; var enter = true;
+            while (property.Next(enter)) {
+                enter = PlayerGraph.EnterChildren(property);
+                if (property.propertyType is SerializedPropertyType.ManagedReference) enter = false;
+                Assert.That(++visits, Is.LessThan(100), "Scalar payload size must not determine graph visits.");
+            }
+        }
+
+        [Test] [RequiresFixtureProject] public void ScalarPruningKeepsObjectReferenceArraysAndLinkerMemberDiscovery() {
+            var host = Keep(ScriptableObject.CreateInstance<SerializedWalkHost>());
+            var linked = Keep(ScriptableObject.CreateInstance<SerializedWalkHost>());
+            host.bytes = new byte[100000]; host.linkedObjects = new Object[] { linked }; linked.linkedObjects = new Object[] { host };
+            linked.payload = new TransitionProperty<Transform, Vector3>("localPosition", new AdditionModifier<object, Vector3>(new ConstantSource<Vector3>(Vector3.one), Ease.Linear));
+            Assert.That(PlayerGraph.Objects(new[] { host }, true).ToArray(), Is.EquivalentTo(new[] { host, linked }));
+            EditorResourcesAttribute.CreateAsset(host, Folder + "/Bulk.asset"); owned.Remove(host);
+            AssetDatabase.AddObjectToAsset(linked, host); owned.Remove(linked); AssetDatabase.SaveAssets();
+            var members = LinkerAssets.ReadMembers(new[] { Folder + "/Bulk.asset" });
+            Assert.That(members.Any(member => member.Name == "localPosition" && member.DeclaringType == typeof(Transform)), Is.True);
+        }
 
         [TestCase(TransitionSource.Asset, 14)]
         [TestCase(TransitionSource.Custom, 18)]
@@ -178,7 +208,7 @@ namespace RiseOn.Transitions.Tests {
             var types = TransitionAssetEditing.TargetTypes();
             Assert.That(types, Has.Member(typeof(AssetTarget)).And.Member(typeof(IAssetTarget)).And.Member(typeof(IAbstractAssetTarget)));
             Assert.That(types.Any(type => type.ContainsGenericParameters), Is.False);
-            Assert.That(types, Has.No.Member(typeof(TransitionAssetTests)).And.No.Member(typeof(IDisposable)));
+            Assert.That(types, Has.No.Member(typeof(TransitionAssetTests)).And.No.Member(typeof(IUnusedTransitionContract)));
         }
 
         [Test] public void TargetPickerIsOwnerFirstAndDropsRequireOneMatchingComponent() {
@@ -208,7 +238,8 @@ namespace RiseOn.Transitions.Tests {
             Assert.That(TransitionUses.Inspect(reloaded).Single().Message, Does.Contain("Missing Single"));
             Assert.That(TransitionUses.Scan(new[] { Folder + "/Use.prefab" }).Single().Blocking, Is.True);
             using var serialized = EditorResourcesAttribute.Serialized(reloaded); var reference = serialized.FindProperty(nameof(AssetUseHost.assigned) + "." + nameof(AssignedTransition.asset));
-            Assert.That(reference.objectReferenceValue, Is.Null); Assert.That(reference.objectReferenceInstanceIDValue, Is.Not.Zero);
+            Assert.That(reference.objectReferenceValue, Is.Null);
+            Assert.That(EntityId.ToULong(reference.objectReferenceEntityIdValue), Is.Not.Zero);
             LogAssert.Expect(LogType.Error, new Regex("Missing Single asset"));
             using var one = reloaded.assigned.Begin(reloaded); using var two = reloaded.assigned.Begin(reloaded); one.Apply(0); two.Apply(0);
             LogAssert.NoUnexpectedReceived();
@@ -258,9 +289,9 @@ namespace RiseOn.Transitions.Tests {
         [Test] public void MissingTypeIdentityIsRetainedAndFailsStrictly() {
             var single = Single();
             using var serialized = EditorResourcesAttribute.Serialized(single);
-            var identity = serialized.FindProperty(nameof(TransitionAsset.targetType) + "." + nameof(RiseOn.Serializables.SerType.assemblyName)); identity.stringValue = "Missing.Player.Assembly"; serialized.ApplyModifiedPropertiesWithoutUndo();
+            var identity = serialized.FindProperty(nameof(TransitionAsset.targetType) + "." + nameof(RiseOn.Serialization.SerType.assemblyName)); identity.stringValue = "Missing.Player.Assembly"; serialized.ApplyModifiedPropertiesWithoutUndo();
             Assert.That(single.TargetType, Is.Null); Assert.That(single.Error, Does.Contain("Missing.Player.Assembly"));
-            Assert.That(serialized.FindProperty(nameof(TransitionAsset.targetType) + "." + nameof(RiseOn.Serializables.SerType.localName)).stringValue, Does.Contain("AssetTarget"));
+            Assert.That(serialized.FindProperty(nameof(TransitionAsset.targetType) + "." + nameof(RiseOn.Serialization.SerType.localName)).stringValue, Does.Contain("AssetTarget"));
         }
 
         [Test] public void CustomMissingTargetIsBrokenAndDoesNotApplyOtherTargets() {

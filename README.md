@@ -1,4 +1,6 @@
-# RiseOn.Transitions
+# RiseOn.Transition
+
+[English](README.md) | [Vietnamese](GUIDE.vi.md)
 
 ## Contents
 
@@ -14,21 +16,21 @@
 
 ## Overview
 
-`com.riseon.transitions` provides composable, inspector-driven transitions and runtime application through `Apply(t)`, where `t` runs from 0 to 1. Effects are mixed around a shared rest value for each member; callers supply progress and runs own their contributions and lifetime.
+`com.riseon.transition` provides composable, inspector-driven transitions and runtime application through `Apply(t)`, where `t` runs from 0 to 1. Effects are mixed around a shared rest value for each member; callers supply progress and runs own their contributions and lifetime.
 
 ## Requirements
 
-- Unity 6000.3.
+- Unity 6000.7.0f1.
 - Odin Inspector installed in the project.
-- `com.riseon.serializables` 3.0.2.
-- `com.riseon.utils` 6.1.3 and `com.riseon.utils.litmotion` 2.0.1.
-- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.0.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
+- `com.riseon.serialization` 5.0.0.
+- `com.riseon.core` 8.0.0 and `com.riseon.core.litmotion` 4.0.0.
+- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.7.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
 
 ## Installation
 
 <!-- riseon:self-install -->
-"com.riseon.transitions": "1.1.0"
-Install from `https://github.com/riseongamestudio/Transitions.git` or copy the package folder into `Packages/com.riseon.transitions` with `file:com.riseon.transitions`; Unity resolves the declared dependencies.
+"com.riseon.transition": "2.0.0"
+Install from `https://github.com/riseongamestudio/Transition.git` or copy the package folder into `Packages/com.riseon.transition` with `file:com.riseon.transition`; Unity resolves the declared dependencies.
 <!-- /riseon:self-install -->
 
 Install the package through Package Manager or a Git URL. Unity resolves the declared UPM dependencies. Odin is an Asset Store dependency and must already be installed; without it the package Requirements assembly reports the missing dependency.
@@ -38,7 +40,7 @@ Install the package through Package Manager or a Git URL. Unity resolves the dec
 Add this component, configure its transition targets, members and modifiers in the Inspector, then call `SetProgress` with a value from 0 to 1:
 
 ```csharp
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEngine;
 
 public sealed class PanelTransition : MonoBehaviour {
@@ -69,9 +71,13 @@ Content built after the Player is not kept by that Player, as for Addressables' 
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+### Migration
+
+Version 2.0.0 changes the package, namespace and assembly identity. Read the breaking-rename and saved-data instructions in [CHANGELOG.md](CHANGELOG.md) before replacing the old package. Back up consumer assets and saves; no compatibility aliases or automatic serialized-type migration are provided.
+
 ## Development
 
-Run the package checks from `CONTRIBUTING.md`. Tests use public Unity, Odin and Utils APIs; no reflection accesses Unity, Odin or Utils internals.
+Run the package checks from [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Production uses the declared Core 8.0.0 picker APIs. The hosted test helper reflects private Core content-building members; this test-only ABI is not a supported extension API. See [Tests/README.md](Tests/README.md) for test setup and GUI requirements.
 
 ## License
 

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// What one <see cref="IOperationRegistry"/> fills: the operation instances of its assembly.
     /// </summary>

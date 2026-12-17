@@ -1,9 +1,9 @@
 ﻿using System;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>A reusable progress function without a clock or per-target state.<br/>Defaults are ordinary references on template prefabs and their variants.</summary>
     public abstract class TransitionAsset : ScriptableObject {
         [SerializeField, HideInInspector] internal SerType targetType;

@@ -4,17 +4,17 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReleaseRootTests {
-        private const string Folder = "Assets/TransitionsRootTests";
+        private const string Folder = "Assets/TransitionRootTests";
         private const string ScenePath = Folder + "/Scene.unity";
         private const string Journal = "Library/TransitionsRootTests";
 

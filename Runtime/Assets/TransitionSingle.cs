@@ -1,14 +1,14 @@
 ﻿using System;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>One transition for one declared target type.<br/>Time belongs to the caller; this asset carries no duration.</summary>
-    [CreateAssetMenu(menuName = "RiseOn/Transitions/Single", fileName = "Transition Single")]
+    [CreateAssetMenu(menuName = "RiseOn/Transition/Single", fileName = "Transition Single")]
     public sealed class TransitionSingle : TransitionAsset {
-        [SerializeReference, HideReferenceObjectPicker] internal ITransitionPayload transition;
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, HideReferenceObjectPicker] internal ITransitionPayload transition;
 
         /// <summary>Replaces the definition for the next run of every use.</summary>
         public void Set<T>(TransitionUnboundTarget<T> value) where T : class {

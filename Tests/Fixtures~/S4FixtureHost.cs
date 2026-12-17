@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     public sealed class S4FixtureHost : MonoBehaviour {
         [SerializeReference] public object[] Nodes;
         [SerializeReference] public IReviewerPayload Payload;

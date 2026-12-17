@@ -11,7 +11,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.UnityLinker;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Keeps marked Player declarations and members reached by Unity-deserialized transitions.</summary>
     internal sealed class TransitionLinkerProcessor : IUnityLinkerProcessor {
         public int callbackOrder => 0;
@@ -19,7 +19,7 @@ namespace RiseOn.Transitions.Editor {
         public string GenerateAdditionalLinkXmlFile(BuildReport report, UnityLinkerBuildPipelineData data) {
             LinkerAssets.ReadProcessedScenes(report);
             var inputs = PlayerInputs(report);
-            var path = Path.GetFullPath("Library/RiseOn.Transitions/link.xml");
+            var path = Path.GetFullPath("Library/RiseOn.Transition/link.xml");
             return FileUtils.WriteLinkerInput(path, BuildLinkXml(inputs, LinkerAssets.ReadMembers(LinkerAssets.Inputs(report), true)));
 
             static IEnumerable<string> PlayerInputs(BuildReport report) {
@@ -113,7 +113,7 @@ namespace RiseOn.Transitions.Editor {
                 if (type is GenericParameter) return;
                 if (type is GenericInstanceType generic) foreach (var argument in generic.GenericArguments) AddMetadataType(kept, argument);
                 if (type is TypeSpecification specification) { AddMetadataType(kept, specification.ElementType); return; }
-                var definition = type.Resolve() ?? throw new BuildFailedException($"RiseOn Transitions could not resolve marked value type '{type.FullName}'.");
+                var definition = type.Resolve() ?? throw new BuildFailedException($"RiseOn Transition could not resolve marked value type '{type.FullName}'.");
                 Keep(kept, definition.Module.Assembly.Name.Name, MetadataName(definition), null, null);
             }
 
@@ -169,7 +169,7 @@ namespace RiseOn.Transitions.Editor {
                         if (HasAssemblySelector(selector)) selectors.TryAdd(assembly.Name.Name, selector);
                         if (!assemblies.TryAdd(assembly.Name.Name, assembly)) assembly.Dispose();
                     }
-                    if (assemblies.Count is 0) throw new BuildFailedException("RiseOn Transitions received no managed Player linker inputs.");
+                    if (assemblies.Count is 0) throw new BuildFailedException("RiseOn Transition received no managed Player linker inputs.");
                 } catch { Dispose(); throw; }
             }
             public AssemblyDefinition Resolve(AssemblyNameReference name) {

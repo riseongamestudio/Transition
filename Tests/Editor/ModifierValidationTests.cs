@@ -1,10 +1,10 @@
 ﻿using LitMotion;
 using NUnit.Framework;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ModifierValidationTests {
         [SetUp]
@@ -31,7 +31,7 @@ namespace RiseOn.Transitions.Tests {
                 "Multiplication" => new MultiplicationModifier<object, float> { ease = ease },
                 _ => new BlendModifier<object, float> { ease = ease }
             };
-            LogAssert.Expect(LogType.Error, $"RiseOn Transitions: The {kind} configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, $"RiseOn Transition: The {kind} configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             Assert.That(((ITransitionModifier<object, float>)modifier).Evaluate(1f, null).IsZero, Is.True);
         }
 
@@ -48,7 +48,7 @@ namespace RiseOn.Transitions.Tests {
                 "Multiplication" => new MultiplicationModifier<object, float> { ease = ease },
                 _ => new BlendModifier<object, float> { ease = ease }
             };
-            LogAssert.Expect(LogType.Error, $"RiseOn Transitions: The {kind} configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, $"RiseOn Transition: The {kind} configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             Assert.That(((ITransitionModifier<object, float>)modifier).Evaluate(0f, null).IsZero, Is.True);
             Assert.That(((ITransitionModifier<object, float>)modifier).Evaluate(.5f, null).IsZero, Is.True);
             Assert.That(((ITransitionModifier<object, float>)modifier).Evaluate(1f, null).IsZero, Is.True);
@@ -62,7 +62,7 @@ namespace RiseOn.Transitions.Tests {
             var modifier = new RotationModifier<object, Quaternion>();
             var ease = new EaseExt(Ease.CustomAnimationCurve, AnimationCurve.Linear(0f, 0f, 1f, end));
             modifier.ease = ease;
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Rotation configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Rotation configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             Assert.That(modifier.Evaluate(1f, null).IsZero, Is.True);
         }
         [TestCase(.5f)]
@@ -72,7 +72,7 @@ namespace RiseOn.Transitions.Tests {
             var modifier = new RotationModifier<object, Quaternion>();
             var ease = new EaseExt(Ease.CustomAnimationCurve, AnimationCurve.Linear(0f, 0f, 1f, end));
             modifier.ease = ease;
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Rotation configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Rotation configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             Assert.That(modifier.Evaluate(0f, null).IsZero, Is.True);
             Assert.That(modifier.Evaluate(.5f, null).IsZero, Is.True);
             Assert.That(modifier.Evaluate(1f, null).IsZero, Is.True);
@@ -159,7 +159,7 @@ namespace RiseOn.Transitions.Tests {
             var slot = TransitionMixer.GetProperty<Model, float>(target, typeof(Model).GetProperty(nameof(Model.Value)));
             var original = slot.contributions[0];
             node.Modifier = null;
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Model.Value node has no modifier; its contribution is identity.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Model.Value node has no modifier; its contribution is identity.");
             root.Apply(target, .5f);
             root.Apply(target, 1f);
             Assert.That(target.Value, Is.EqualTo(10f));
@@ -181,7 +181,7 @@ namespace RiseOn.Transitions.Tests {
                 "Multiplication" => new MultiplicationModifier<object, float>(null),
                 _ => new BlendModifier<object, float>(null)
             };
-            LogAssert.Expect(LogType.Error, $"RiseOn Transitions: The {kind} configuration has no {source} source; its contribution is identity.");
+            LogAssert.Expect(LogType.Error, $"RiseOn Transition: The {kind} configuration has no {source} source; its contribution is identity.");
             root.Apply(target, 1f);
             root.Apply(target, 0f);
             Assert.That(target.Value, Is.EqualTo(10f));
@@ -198,7 +198,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Rotation, new RotationModifier<object, Quaternion>(new ConstantSource<Quaternion>(Quaternion.Euler(0f, 0f, 90f)), Ease.Linear));
             root.Apply(target, 0f);
             ((TransitionProperty<Model, Quaternion>)root.Nodes[0]).Modifier = new RotationModifier<object, Quaternion>(null);
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Rotation configuration has no from source; its contribution is identity.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Rotation configuration has no from source; its contribution is identity.");
             root.Apply(target, 1f);
             root.Apply(target, 0f);
             Assert.That(target.Rotation, Is.EqualTo(rest));
@@ -211,7 +211,7 @@ namespace RiseOn.Transitions.Tests {
             root.Add(x => x.Vector, new AxisModifier<object, Vector2>(nameof(Vector2.x), new AdditionModifier<object, float>(new ConstantSource<float>(20f), Ease.Linear)));
             root.Apply(target, 0f);
             ((TransitionProperty<Model, Vector2>)root.Nodes[0]).Modifier = new AxisModifier<object, Vector2>(nameof(Vector2.x), null);
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Axis configuration has no inner modifier; its contribution is identity.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Axis configuration has no inner modifier; its contribution is identity.");
             root.Apply(target, 1f);
             root.Apply(target, 0f);
             Assert.That(target.Vector, Is.EqualTo(Vector2.one));
@@ -228,7 +228,7 @@ namespace RiseOn.Transitions.Tests {
             root.Apply(target, 1f);
             root.Apply(target, 1f);
             LogAssert.NoUnexpectedReceived();
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Multiplication configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Multiplication configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             root.Apply(target, .5f);
             root.Apply(target, .5f);
             Assert.That(target.Vector, Is.EqualTo(Vector2.one));

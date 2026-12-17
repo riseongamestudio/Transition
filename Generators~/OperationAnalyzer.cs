@@ -5,13 +5,13 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace RiseOn.Transitions.Generators {
+namespace RiseOn.Transition.Generators {
     /// <summary>
     /// Checks operation implementations where they are written: errors for what cannot run, warnings for what runs but could surprise.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class OperationAnalyzer : DiagnosticAnalyzer {
-        private const string Category = "RiseOn.Transitions";
+        private const string Category = "RiseOn.Transition";
 
         private static readonly DiagnosticDescriptor duplicate = new(
             "RTR001", "Operation implemented twice in one assembly",

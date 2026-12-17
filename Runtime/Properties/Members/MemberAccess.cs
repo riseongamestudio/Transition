@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Finds public instance properties and marked instance fields or properties on the declared target type, and binds their access.<br/>
     /// A public or marked declaration in a derived class or interface hides the same name in its base types; unmarked non-public declarations do not.<br/>
