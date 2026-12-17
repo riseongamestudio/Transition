@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     // Copy Reference and Shallow Copy can share any ancestor, collection or node.
     // The owner is the serialization boundary; keep its internal reference topology.
     internal static class TransitionGraphEditing {

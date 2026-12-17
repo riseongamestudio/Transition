@@ -5,7 +5,7 @@ using System.Reflection.Emit;
 using LitMotion;
 using NUnit.Framework;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MemberEscapeTests {
         [SetUp] public void SetUp() => TransitionMixer.Clear();

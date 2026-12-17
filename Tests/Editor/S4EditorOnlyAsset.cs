@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class S4EditorOnlyAsset : ScriptableObject {
         [SerializeReference] public object Node;
     }

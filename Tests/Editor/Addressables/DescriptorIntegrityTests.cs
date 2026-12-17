@@ -4,12 +4,12 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.Addressables.Editor;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.Addressables.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class DescriptorIntegrityTests {
         [TestCase("replace-payload")]
         [TestCase("remove-payload")]
@@ -32,7 +32,7 @@ namespace RiseOn.Transitions.Tests {
             var original = typeof(TransitionUnboundTarget<Transform>);
             var different = typeof(TransitionUnboundTarget<GameObject>);
             var members = new HashSet<MemberInfo> { original };
-            var differentPayload = new AddressableLinkerBuild.Payload { Type = new RiseOn.Serializables.SerType(different), Assets = new[] { "Assets/Descriptor.asset" } };
+            var differentPayload = new AddressableLinkerBuild.Payload { Type = new RiseOn.Serialization.SerType(different), Assets = new[] { "Assets/Descriptor.asset" } };
             try {
                 AddressableLinkerBuild.contentTarget = EditorUserBuildSettings.activeBuildTarget;
                 LinkerAssets.payloadTypes.Add(original);
@@ -53,7 +53,7 @@ namespace RiseOn.Transitions.Tests {
                         var identity = JsonUtility.ToJson(state.Entries[0].Type);
                         var shape = identity.LastIndexOf(",\"typeShape\":", StringComparison.Ordinal);
                         Assert.That(shape, Is.GreaterThan(0));
-                        var withoutShape = JsonUtility.FromJson<RiseOn.Serializables.SerType>(identity[..shape] + "}");
+                        var withoutShape = JsonUtility.FromJson<RiseOn.Serialization.SerType>(identity[..shape] + "}");
                         Assert.That(withoutShape, Is.EqualTo(state.Entries[0].Type), "Identity equality intentionally ignores shape.");
                         Assert.That(withoutShape.Type, Is.Null, "The retained shape is necessary to resolve this type.");
                         state.Entries[0].Type = withoutShape;
@@ -114,7 +114,7 @@ namespace RiseOn.Transitions.Tests {
                     if (field == "ResealedDuplicate") {
                         record.Entries = new[] { payload, payload };
                     } else if (field == "ResealedAssets") payload.Assets = new[] { "Assets/../bad.asset" };
-                    else payload.Type = new RiseOn.Serializables.SerType(typeof(Transform));
+                    else payload.Type = new RiseOn.Serialization.SerType(typeof(Transform));
                     record.Integrity = AddressableLinkerBuild.Integrity(record);
                     text = JsonUtility.ToJson(record);
                 } else {

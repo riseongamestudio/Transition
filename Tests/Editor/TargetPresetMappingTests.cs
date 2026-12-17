@@ -1,13 +1,13 @@
 ﻿using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TargetPresetMappingTests {
         [TestCase(false)]
@@ -25,13 +25,13 @@ namespace RiseOn.Transitions.Tests {
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { a, b }));
                 Undo.IncrementCurrentGroup();
                 if (unbound) {
-                    var drawer = new TransitionUnboundTargetDrawer<AssetTarget>(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.DrawerAuditHost.unbound)));
+                    var drawer = new TransitionUnboundTargetDrawer<AssetTarget>(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.unbound)));
                     TransitionUnboundTargetDrawer<AssetTarget>.Apply(drawer, targetPreset);
                     Assert.That(((ActiveUseNode)a.unbound.Nodes[0]).nested.Target, Is.SameAs(at));
                     Assert.That(((ActiveUseNode)b.unbound.Nodes[0]).nested.Target, Is.SameAs(bt));
                     Assert.That(a.unbound.link, Is.SameAs(a)); Assert.That(b.unbound.link, Is.SameAs(b));
                 } else {
-                    var drawer = new TransitionDrawer(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.DrawerAuditHost.transition)));
+                    var drawer = new TransitionDrawer(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.transition)));
                     TransitionDrawer.Apply(drawer, roles);
                     Assert.That(((ActiveUseNode)((TransitionTarget<AssetTarget>)a.transition.Targets[0]).Nodes[0]).nested.Target, Is.SameAs(at));
                     Assert.That(((ActiveUseNode)((TransitionTarget<AssetTarget>)b.transition.Targets[0]).Nodes[0]).nested.Target, Is.SameAs(bt));
@@ -54,7 +54,7 @@ namespace RiseOn.Transitions.Tests {
             var payload = new TransitionTarget<AssetTarget>(null); payload.Nodes.Add(node); preset.target = payload;
             try {
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { a, b }));
-                var drawer = new TransitionUnboundTargetDrawer<AssetTarget>(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.DrawerAuditHost.unbound)));
+                var drawer = new TransitionUnboundTargetDrawer<AssetTarget>(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.unbound)));
                 var group = Undo.GetCurrentGroup();
                 LogAssert.Expect(LogType.Warning, "Cannot assign transition target: no exact hierarchy and component counterpart under every selected owner. Selection was not changed.");
                 TransitionUnboundTargetDrawer<AssetTarget>.Apply(drawer, preset);

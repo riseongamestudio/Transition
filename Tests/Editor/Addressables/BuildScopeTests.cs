@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
+using RiseOn.Transition.Editor;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Build;
@@ -10,7 +10,7 @@ using UnityEditor.AddressableAssets.Build.DataBuilders;
 using UnityEditor.Build.Pipeline;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class BuildScopeTests {
         [Test]
         public void EarlierDelayAndCompletionCannotCloseTheNewContentBuild() {

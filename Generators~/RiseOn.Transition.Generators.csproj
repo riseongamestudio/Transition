@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <RootNamespace>RiseOn.Transitions.Generators</RootNamespace>
+    <RootNamespace>RiseOn.Transition.Generators</RootNamespace>
     <!-- The built DLL goes straight into Runtime/, where Unity picks it up by its RoslynAnalyzer label. -->
     <OutDir>$(MSBuildThisFileDirectory)../Runtime/Generators/</OutDir>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -17,8 +17,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Unity 6000.3 runs analyzers on Roslyn 4.3.0; a newer reference fails to load there. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
+    <!-- Unity 6000.7 uses the Roslyn 4.3.1 analyzer reference used by the pack generator. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.1" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

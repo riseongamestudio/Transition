@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class CurveSourceTests {
         [SetUp]
@@ -19,7 +19,7 @@ namespace RiseOn.Transitions.Tests {
         [Test]
         public void NullCurveReportsOnceAndFails() {
             var source = new CurveSource(null);
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Curve source has no curve; its consuming modifier contributes identity.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Curve source has no curve; its consuming modifier contributes identity.");
             Assert.That(source.TryEvaluate(0f, null, out _), Is.False);
             Assert.That(source.TryEvaluate(1f, null, out _), Is.False);
         }

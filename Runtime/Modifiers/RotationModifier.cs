@@ -1,10 +1,10 @@
 ﻿using System;
 using LitMotion;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Rotates from its hidden rotation to the identity along the shortest rotation log.<br/>
     /// At t = 1 the contribution is always removed, regardless of the source or ease.
@@ -12,7 +12,7 @@ namespace RiseOn.Transitions {
     [Serializable, TypeRegistryItem("Rotation")]
     [RequiresOperation(typeof(IRotation<>))]
     public sealed class RotationModifier<T, V> : ITransitionModifier<T, V> where T : class {
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionSource<T, V> from = new ConstantSource<V>();
 
         [SerializeField, MinMaxSlider(0f, 1f, true)]

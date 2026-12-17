@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Plays transitions on the objects they target for the Inspector's preview, and puts every object back exactly as it was when the preview ends: each member the transitions write is read before the first frame and set back after, along with the affected mixer slots and contributions whose owners were not released during the preview.<br/>
     /// It ends when its owner ends it, and also when anything cuts it short: a script reload, a change of play mode, or a save, before anything is written, so no saved scene, prefab or asset ever holds a previewed value.<br/>
@@ -72,7 +72,7 @@ namespace RiseOn.Transitions.Editor {
                     try {
                         member.SetValue(instance, value);
                     } catch (Exception exception) {
-                        Debug.LogError($"RiseOn Transitions: the preview could not set {member.DeclaringType?.Name}.{member.Name} back: {exception.GetBaseException().Message}");
+                        Debug.LogError($"RiseOn Transition: the preview could not set {member.DeclaringType?.Name}.{member.Name} back: {exception.GetBaseException().Message}");
                     }
                 }
             });

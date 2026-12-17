@@ -1,8 +1,8 @@
-# Contributing to Transitions
+# Contributing to Transition
 
-Follow the RiseOn revision rules in the pinned UPM tooling. Use Python 3.11+, run `python tools/riseon.py bootstrap`, then run the repository checks from a clean sandbox. Keep public Unity/Odin/Utils APIs only; do not add reflection over Unity, Odin or Utils internals.
+Follow the RiseOn revision rules in the pinned UPM tooling. Use Python 3.11+, run `python tools/riseon.py bootstrap`, then run the repository checks from a clean sandbox. Keep production code on public Unity/Odin/Core APIs. The SinglePickerPanel test helper reflects Core internals solely for hosted content tests. Keep this private ABI confined to tests and check compatibility when changing Core versions. GUI cases require graphics and a real window event loop in an isolated test environment.
 
-Record behavior and migration in the Unreleased changelog. Keep released changelog facts while translating reader-facing text to English. Preserve package GUIDs and file-byte conventions. Unity verification runs from disposable projects under `D:/Temp` and keeps logs and receipts outside the repository.
+Record behavior and migration in the Unreleased changelog. Keep released changelog facts while translating reader-facing text to English. Preserve package GUIDs and file-byte conventions. Run Unity verification in disposable projects and keep generated build output and test results outside the repository.
 
 
 ## Unity metadata for repository tooling

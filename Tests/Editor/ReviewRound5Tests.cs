@@ -4,9 +4,9 @@ using System.Collections;
 using System.Reflection;
 using Mono.Cecil;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
-using RiseOn.Utils;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
+using RiseOn.Core;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.OdinInspector.Editor.Drawers;
@@ -15,7 +15,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReviewRound5Tests {
         [Test]
@@ -85,8 +85,8 @@ namespace RiseOn.Transitions.Tests {
             var directory = System.IO.Path.GetDirectoryName(typeof(Transition).Assembly.Location);
             resolver.AddSearchDirectory(directory);
             var modules = System.IO.Directory.GetFiles(directory, "RiseOn.*.dll")
-                .Where(path => System.IO.Path.GetFileName(path).StartsWith("RiseOn.Transitions", StringComparison.Ordinal)
-                    || System.IO.Path.GetFileName(path).StartsWith("RiseOn.Serializables", StringComparison.Ordinal))
+                .Where(path => System.IO.Path.GetFileName(path).StartsWith("RiseOn.Transition", StringComparison.Ordinal)
+                    || System.IO.Path.GetFileName(path).StartsWith("RiseOn.Serialization", StringComparison.Ordinal))
                 .Select(path => AssemblyDefinition.ReadAssembly(path, new ReaderParameters { AssemblyResolver = resolver, InMemory = true })).ToArray();
             try {
                 var methods = modules.SelectMany(assembly => assembly.MainModule.GetTypes()).SelectMany(type => type.Methods).ToArray();
@@ -140,7 +140,8 @@ namespace RiseOn.Transitions.Tests {
             const string Path = "Assets/Review5Menu.prefab";
             var source = EditorResourcesAttribute.Keep(new GameObject("Review5 menu"));
             GameObject instance = null;
-            var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>());
+            AssetTestWindow window = null;
+            var windowShown = false;
             try {
                 var host = source.AddComponent<DrawerAuditHost>();
                 host.noneTarget = new TransitionTarget<Transform>(source.transform, "original");
@@ -154,14 +155,34 @@ namespace RiseOn.Transitions.Tests {
                 }
                 PrefabUtility.RecordPrefabInstancePropertyModifications(host);
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host));
+                tree.UpdateTree();
                 var property = tree.GetPropertyAtPath(nameof(DrawerAuditHost.noneTarget));
+                Assert.That(property, Is.Not.Null, "Odin must expose the fixture's SerializeReference field before testing its menu.");
+                Assert.That(host.noneTarget, Is.Not.Null, "The null action must start with a populated reference.");
+                Assert.That(property.ValueEntry.WeakSmartValue, Is.SameAs(host.noneTarget));
                 Assert.That(property.GetAttribute<DisableContextMenuAttribute>(), Is.Null, "Odin's complete standard context menu is enabled.");
                 Assert.That(PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false), Is.True);
-                var element = tree.GetPropertyAtPath(nameof(DrawerAuditHost.transition)).Children[nameof(Transition.targets)].Children[nameof(RiseOn.Serializables.ListSerRef<ITransitionTarget>.items)].Children[0];
+                // These are Odin member paths, not Unity's Array.data[0] path.
+                var transition = tree.GetPropertyAtPath(nameof(DrawerAuditHost.transition));
+                Assert.That(transition, Is.Not.Null, "Missing Odin property: transition.");
+                var targets = transition.Children[nameof(Transition.targets)];
+                Assert.That(targets, Is.Not.Null, "Missing Odin property: transition.targets.");
+                var items = targets.Children[nameof(RiseOn.Serialization.ListSerRef<ITransitionTarget>.items)];
+                Assert.That(items, Is.Not.Null, "Missing Odin property: transition.targets.items.");
+                Assert.That(items.Children.Count, Is.EqualTo(1), "The prefab must retain its target list element.");
+                var element = items.Children[0];
+                Assert.That(element, Is.Not.Null, "Missing Odin list element: transition.targets.items[0].");
+                var value = element.Children[nameof(RiseOn.Serialization.SerRef<ITransitionTarget>.value)];
+                Assert.That(value, Is.Not.Null, "The list element must expose the target reference it draws.");
+                Assert.That(value.ValueEntry.WeakSmartValue, Is.SameAs(host.transition.Targets[0]));
                 Assert.That(element.GetAttribute<DisableContextMenuAttribute>(), Is.Null, "List elements keep their standard actions.");
                 var repaints = 0;
+                // Do not allocate/register an unopened window while property assertions can fail.
+                window = ScriptableObject.CreateInstance<AssetTestWindow>();
                 window.ExtraDraw = () => { tree.BeginDraw(true); try { property.Draw(); element.Draw(); if (Event.current.type is EventType.Repaint) repaints++; } finally { tree.EndDraw(); } };
                 window.ShowUtility();
+                windowShown = true;
+                EditorResourcesAttribute.Keep(window);
                 var deadline = EditorApplication.timeSinceStartup + 600;
                 while (repaints is 0 && EditorApplication.timeSinceStartup < deadline) { window.Repaint(); yield return null; }
                 Assert.That(repaints, Is.GreaterThan(0));
@@ -174,6 +195,7 @@ namespace RiseOn.Transitions.Tests {
                 Assert.That(host.noneTarget, Is.Null);
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
                 Assert.That(host.noneTarget, Is.Not.Null);
+                Assert.That(((IUntypedTarget)host.noneTarget).Object, Is.SameAs(host.transform), "Undo must restore the original prefab reference.");
                 using var stored = EditorResourcesAttribute.Serialized(host);
                 var label = stored.FindProperty(nameof(DrawerAuditHost.assigned) + "." + nameof(AssignedTransition.source));
                 PrefabUtility.RevertPropertyOverride(label, InteractionMode.AutomatedAction);
@@ -184,9 +206,20 @@ namespace RiseOn.Transitions.Tests {
                 PrefabUtility.ApplyPropertyOverride(label, Path, InteractionMode.AutomatedAction);
                 Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(Path).GetComponent<DrawerAuditHost>().assigned.Source, Is.EqualTo(TransitionSource.Custom));
             } finally {
-                window.ExtraDraw = null; window.Close();
-                if (instance) Object.DestroyImmediate(instance);
-                Object.DestroyImmediate(source); AssetDatabase.DeleteAsset(Path);
+                try {
+                    if (window) {
+                        window.ExtraDraw = null;
+                        // Unity 6000.7 Close dereferences m_Parent on a never-shown window.
+                        try { if (windowShown) window.Close(); }
+                        finally { if (window) Object.DestroyImmediate(window); }
+                    }
+                } finally {
+                    try { if (instance) Object.DestroyImmediate(instance); }
+                    finally {
+                        try { if (source) Object.DestroyImmediate(source); }
+                        finally { AssetDatabase.DeleteAsset(Path); }
+                    }
+                }
             }
         }
     }

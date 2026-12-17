@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Builds relative changes for modifier authors, and applies their sum to a member's rest value.
     /// </summary>

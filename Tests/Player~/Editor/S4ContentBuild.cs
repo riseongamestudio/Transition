@@ -1,8 +1,8 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
@@ -17,7 +17,7 @@ using UnityEngine.SceneManagement;
 public static class S4ContentBuild {
     public static int Callbacks;
     public static void Setup() {
-        RiseOn.Transitions.TestFixtures.EditorFixtureHooks.Prepare();
+        RiseOn.Transition.TestFixtures.EditorFixtureHooks.Prepare();
         S4Fixtures.Add();
         Prepare();
     }
@@ -71,7 +71,7 @@ public static class S4ContentBuild {
             locationPathName = "Build/S4Content/Content.exe", options = BuildOptions.None
         });
         if (report.summary.result is not BuildResult.Succeeded) throw new BuildFailedException("Content Player " + report.summary.result);
-        File.Copy("Library/RiseOn.Transitions/link.xml", "D:/Temp/transitions-1.1/logs/f-content-" + (Environment.GetEnvironmentVariable("S4_CONTENT_LABEL") ?? "link") + ".xml", true);
+        File.Copy("Library/RiseOn.Transition/link.xml", "D:/Temp/transitions-1.1/logs/f-content-" + (Environment.GetEnvironmentVariable("S4_CONTENT_LABEL") ?? "link") + ".xml", true);
         Debug.Log($"S4_CONTENT_PLAYER_BUILD_PASS size={report.summary.totalSize} seconds={report.summary.totalTime.TotalSeconds}");
     }
 }

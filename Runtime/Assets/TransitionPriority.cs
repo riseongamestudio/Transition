@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     public enum TransitionItemSource { Asset, Inline }
 
     /// <summary>One first-match rule.<br/>Switching kind keeps both definitions, including the hidden one.</summary>
@@ -14,7 +14,7 @@ namespace RiseOn.Transitions {
         [SerializeField] internal TransitionItemSource source;
         [SerializeField, Indent] internal TransitionSingle asset;
         [SerializeField, Indent] internal SerType targetType;
-        [SerializeReference, Indent, HideReferenceObjectPicker] internal ITransitionPayload transition;
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Indent, HideReferenceObjectPicker] internal ITransitionPayload transition;
 
         public TransitionItemSource Source { get => source; set => source = value; }
         public TransitionSingle Asset { get => asset; set => asset = value; }

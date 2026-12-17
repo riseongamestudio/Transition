@@ -2,7 +2,7 @@
 using System.Threading;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>The shared lifetime registration of a root transition.</summary>
     internal sealed class TransitionLink {
         private CancellationTokenRegistration registration;

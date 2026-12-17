@@ -2,14 +2,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.Utilities;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// What the Inspector offers for targets.<br/>
     /// The types an object can be targeted as: its own type, each base class that declares a member worth writing or one a branch can follow, and each interface with one; a GameObject offers itself and, in a folder each, its components.<br/>

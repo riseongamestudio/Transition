@@ -1,11 +1,11 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Saves and finds presets, and copies what they hold, so a preset and what it is applied to never share a part.<br/>
     /// Copies go through Unity's serializer, the same that stores them, so they keep exactly what an asset would.
@@ -19,7 +19,7 @@ namespace RiseOn.Transitions.Editor {
         /// Every preset of type <typeparamref name="TPreset"/> in the project, by name.
         /// </summary>
         public static List<TPreset> Find<TPreset>() where TPreset : ScriptableObject {
-            return AssetFindUtils.Paths($"t:{typeof(TPreset).Name}")
+            return AssetFindUtility.Paths($"t:{typeof(TPreset).Name}")
                 .Select(AssetDatabase.LoadAssetAtPath<TPreset>)
                 .Where(preset => preset != null)
                 .OrderBy(preset => preset.name, System.StringComparer.Ordinal)

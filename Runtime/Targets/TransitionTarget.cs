@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// One object of a <see cref="Transition"/> and the nodes written on it: properties, and branches reaching other objects from it.<br/>
     /// <typeparamref name="T"/> is fixed when the target is set up; the object may be a <typeparamref name="T"/> or derive from it.

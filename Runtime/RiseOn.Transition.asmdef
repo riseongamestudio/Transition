@@ -1,0 +1,23 @@
+{
+    "name": "RiseOn.Transition",
+    "rootNamespace": "RiseOn.Transition",
+    "references": [
+        "RiseOn.Serialization",
+        "LitMotion",
+        "UnityEngine.UI",
+        "RiseOn.Core",
+        "RiseOn.Core.LitMotion",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "ODIN_INSPECTOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

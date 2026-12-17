@@ -2,18 +2,17 @@
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReviewRound3Tests {
         [TearDown] public void CloseTestWindows() {
-            foreach (var picker in Resources.FindObjectsOfTypeAll<RiseOn.Utils.Editor.SearchWindow.ChoiceSearchWindow>()) picker.Close();
-            foreach (var window in Resources.FindObjectsOfTypeAll<AssetTestWindow>()) window.Close();
+            // EditorResources owns only resources allocated by this leaf.
         }
 
         [Test] public void ColdBracketAssemblyLoadsThroughThePublicAssemblyNameAPI() {
@@ -29,7 +28,7 @@ namespace RiseOn.Transitions.Tests {
             Assert.That(AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == name), Is.False);
             AppDomain.CurrentDomain.AssemblyResolve += loader;
             try {
-                var identity = JsonUtility.FromJson<RiseOn.Serializables.SerType>("{\"localName\":\"Plain\",\"namespaceName\":\"Cold\",\"assemblyName\":\"" + name + "\"}");
+                var identity = JsonUtility.FromJson<RiseOn.Serialization.SerType>("{\"localName\":\"Plain\",\"namespaceName\":\"Cold\",\"assemblyName\":\"" + name + "\"}");
                 Assert.That(identity.Type, Is.Not.Null); Assert.That(identity.Type.Assembly.GetName().Name, Is.EqualTo(name)); Assert.That(requests, Is.EqualTo(1));
             } finally { AppDomain.CurrentDomain.AssemblyResolve -= loader; }
         }
@@ -82,7 +81,7 @@ namespace RiseOn.Transitions.Tests {
             try {
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { left, right }));
                 UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, "Cannot assign transition target: no exact hierarchy and component counterpart under every selected owner. Selection was not changed.");
-                TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), target); tree.ApplyChanges();
+                TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), target); tree.ApplyChanges();
                 Assert.That(left.assigned.Target, Is.Null); Assert.That(right.assigned.Target, Is.Null);
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
@@ -94,7 +93,7 @@ namespace RiseOn.Transitions.Tests {
             try {
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { left, right }));
                 UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, "Cannot assign transition target: the mapped object does not match every selected field's asset type. Selection was not changed.");
-                TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned)), target); tree.ApplyChanges();
+                TransitionFieldDrawing.SetTarget(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned)), target); tree.ApplyChanges();
                 Assert.That(left.assigned.Target, Is.Null); Assert.That(right.assigned.Target, Is.Null);
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); Object.DestroyImmediate(one); Object.DestroyImmediate(two); }
         }
@@ -113,7 +112,7 @@ namespace RiseOn.Transitions.Tests {
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
             static AssetTarget Child(GameObject parent) { var child = EditorResourcesAttribute.Keep(new GameObject("Content")); child.transform.SetParent(parent.transform); return child.AddComponent<AssetTarget>(); }
         }
-        [UnityEngine.TestTools.UnityTest] public System.Collections.IEnumerator NoneTargetPickerMapsAndUndoesEveryOwner() {
+        [UnityEngine.TestTools.UnityTest] public System.Collections.IEnumerator NoneTargetPickerCallbackMapsAndUndoesEveryOwner() {
             var a = EditorResourcesAttribute.Keep(new GameObject("A")); var b = EditorResourcesAttribute.Keep(new GameObject("B")); var left = a.AddComponent<AssetUseHost>(); var right = b.AddComponent<AssetUseHost>(); var ta = a.AddComponent<AssetTarget>(); var tb = b.AddComponent<AssetTarget>();
             left.assigned.Source = right.assigned.Source = left.supplied.Source = right.supplied.Source = TransitionSource.Custom;
             left.assigned.Custom.Targets.Add(null); right.assigned.Custom.Targets.Add(null);
@@ -122,24 +121,27 @@ namespace RiseOn.Transitions.Tests {
             try {
                 var property = tree.EnumerateTree(true).First(value => value.ValueEntry?.TypeOfValue == typeof(ITransitionTarget));
                 var drawer = new NoneTargetDrawer(); drawer.Initialize(property);
-                tree.DelayActionUntilRepaint(() => NoneTargetDrawer.ShowPicker(drawer, new Rect(40, 40, 340, 20)));
-                yield return PublicPickerInput.WaitForOpen(window);
-                var picker = Resources.FindObjectsOfTypeAll<RiseOn.Utils.Editor.SearchWindow.ChoiceSearchWindow>().Single();
+                using var opening = new CapturedPicker<(Object Holder, Type Type)>();
+                NoneTargetDrawer.ShowPicker(drawer, new Rect(40, 40, 340, 20));
+                Assert.That(opening.Opens, Is.EqualTo(1));
+                var choice = opening.Choices.Single(value => value.Value.Holder == ta && value.Value.Type == typeof(AssetTarget));
+                Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
                 Undo.IncrementCurrentGroup();
-                yield return PublicPickerInput.Choose(nameof(AssetTarget));
+                opening.Select(choice.Value);
+                Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
                 for (var i = 0; i < 8; i++) { window.Repaint(); yield return null; }
                 Assert.That(((IUntypedTarget)left.assigned.Custom.Targets[0]).Object, Is.SameAs(ta)); Assert.That(((IUntypedTarget)right.assigned.Custom.Targets[0]).Object, Is.SameAs(tb));
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
                 for (var i = 0; i < 4; i++) { window.Repaint(); yield return null; }
                 Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
-            } finally { window.Tree = null; window.Close(); foreach (var picker in Resources.FindObjectsOfTypeAll<RiseOn.Utils.Editor.SearchWindow.ChoiceSearchWindow>()) picker.Close(); Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
+            } finally { window.Tree = null; window.Close(); Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
         [Test] public void ActualCustomAddCallbackMapsEveryOwner() {
             var a = EditorResourcesAttribute.Keep(new GameObject("A")); var b = EditorResourcesAttribute.Keep(new GameObject("B")); var left = a.AddComponent<AssetUseHost>(); var right = b.AddComponent<AssetUseHost>(); var ta = a.AddComponent<AssetTarget>(); var tb = b.AddComponent<AssetTarget>();
             left.assigned.Source = right.assigned.Source = TransitionSource.Custom;
             try {
                 using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { left, right }));
-                var drawer = new TransitionDrawer(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned) + "." + nameof(AssignedTransition.custom)));
+                var drawer = new TransitionDrawer(); drawer.Initialize(tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned) + "." + nameof(AssignedTransition.custom)));
                 TransitionDrawer.Add(drawer, ta, typeof(AssetTarget)); tree.ApplyChanges();
                 Assert.That(left.assigned.Custom.Targets.Cast<IUntypedTarget>().Single().Object, Is.SameAs(ta));
                 Assert.That(right.assigned.Custom.Targets.Cast<IUntypedTarget>().Single().Object, Is.SameAs(tb));

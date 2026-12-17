@@ -5,13 +5,13 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using NUnit.Framework;
-using RiseOn.Serializables;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Serialization;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class RunValidityTests {
         private readonly List<Object> owned = new();

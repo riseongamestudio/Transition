@@ -9,12 +9,12 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Pairs a scene snapshot with Unity's actual serialized build output.</summary>
     public static class LinkerSceneCache {
-        internal const string ContentJournalDirectory = "Library/RiseOn.Transitions/ContentScenes";
+        internal const string ContentJournalDirectory = "Library/RiseOn.Transition/ContentScenes";
 
         internal static void Prepare(BuildTarget target, IEnumerable<string> scenes, string directory = null) {
             foreach (var scene in scenes.Distinct(StringComparer.Ordinal)) {
@@ -47,14 +47,14 @@ namespace RiseOn.Transitions.Editor {
         public static string DependencyKey(BuildTarget target, string guid, bool player) => Key(target, guid, player);
 
         private static string Key(BuildTarget target, string guid, bool player) {
-            return $"RiseOn.Transitions/Scenes/v10/{target}/{(player ? "player" : "content")}/{guid}";
+            return $"RiseOn.Transition/Scenes/v10/{target}/{(player ? "player" : "content")}/{guid}";
         }
 
         // Unity applies a custom dependency's value only through a refresh, so the recorded revisions are registered
         // as the Editor loads. A fresh session then computes the same import hash the build recorded.
         [InitializeOnLoadMethod]
         private static void RegisterRecorded() {
-            foreach (var (root, player) in new[] { ("Library/RiseOn.Transitions/Scenes", true), (ContentJournalDirectory, false) }) {
+            foreach (var (root, player) in new[] { ("Library/RiseOn.Transition/Scenes", true), (ContentJournalDirectory, false) }) {
                 if (!Directory.Exists(root)) continue;
                 foreach (var file in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)) {
                     try {
@@ -217,7 +217,7 @@ namespace RiseOn.Transitions.Editor {
 
 
         private static string CachePath(BuildTarget target, string scene, string directory = null) {
-            return Path.GetFullPath($"{directory ?? "Library/RiseOn.Transitions/Scenes"}/{target}/{AssetDatabase.AssetPathToGUID(scene)}.json");
+            return Path.GetFullPath($"{directory ?? "Library/RiseOn.Transition/Scenes"}/{target}/{AssetDatabase.AssetPathToGUID(scene)}.json");
         }
 
         internal static string InputsFingerprint(string scene) {
@@ -262,7 +262,7 @@ namespace RiseOn.Transitions.Editor {
     }
 }
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal sealed class LinkerSceneDependency : AssetPostprocessor {
         private void OnPreprocessAsset() {
             if (assetPath.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)) {

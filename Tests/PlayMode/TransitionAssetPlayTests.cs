@@ -2,11 +2,11 @@
 using System.Threading;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class TransitionAssetPlayTests {
         private GameObject one;
         private GameObject two;

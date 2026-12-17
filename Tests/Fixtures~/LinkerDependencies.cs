@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     public sealed class LinkerDependencies : MonoBehaviour {
         public Object[] Assets;
     }

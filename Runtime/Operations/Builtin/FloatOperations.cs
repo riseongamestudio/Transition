@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The pack's operations on Floats.
     /// </summary>

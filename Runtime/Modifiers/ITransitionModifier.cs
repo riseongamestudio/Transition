@@ -1,4 +1,4 @@
-﻿namespace RiseOn.Transitions {
+﻿namespace RiseOn.Transition {
     /// <summary>
     /// The relative change at a point on the clock, mixed with every other effect on the member.<br/>
     /// It must be a pure function of its arguments and write nothing.<br/>

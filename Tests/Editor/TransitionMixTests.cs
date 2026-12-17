@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionMixTests {
         private readonly List<ModelAsset> assets = new();
@@ -193,7 +193,7 @@ namespace RiseOn.Transitions.Tests {
 
             Assert.That(target.Value, Is.EqualTo(30f).Within(1e-4f));
             target.Value = 99f;
-            LogAssert.Expect(LogType.Error, new Regex(@"ModelAsset\.Value on .* was changed outside RiseOn Transitions.*Use TransitionRest\.Set"));
+            LogAssert.Expect(LogType.Error, new Regex(@"ModelAsset\.Value on .* was changed outside RiseOn Transition.*Use TransitionRest\.Set"));
             transition.Apply(0f);
             Assert.That(target.Value, Is.EqualTo(30f).Within(1e-4f));
             target.Value = 88f;
@@ -334,7 +334,7 @@ namespace RiseOn.Transitions.Tests {
             var transition = new TransitionUnboundTarget<Model>();
             transition.Add(x => x.Value, modifier);
 
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: The Addition configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: The Addition configuration has an ease that does not end at 1; the modifier is ignored and contributes identity at every t until the ease is fixed.");
             transition.Apply(target, 0f);
             transition.Apply(target, .5f);
             transition.Apply(target, 1f);

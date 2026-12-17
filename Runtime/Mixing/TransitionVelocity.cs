@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// A relative change in the member's mix, with up to four affine channels or one rotation log.<br/>
     /// Describes the effect at the current progress, independent of elapsed time.<br/>

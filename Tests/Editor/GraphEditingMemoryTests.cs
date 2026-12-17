@@ -4,16 +4,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.NoPackFixtures;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.NoPackFixtures;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class GraphEditingMemoryTests {
         [TestCase(0)] [TestCase(1)] [TestCase(2)]

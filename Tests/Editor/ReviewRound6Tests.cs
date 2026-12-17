@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReviewRound6Tests {
         [TestCase(false, false)] [TestCase(true, false)] [TestCase(false, true)] [TestCase(true, true)]
@@ -83,7 +83,7 @@ namespace RiseOn.Transitions.Tests {
             try {
                 var before = EditorJsonUtility.ToJson(host);
                 Undo.IncrementCurrentGroup(); var group = Undo.GetCurrentGroup();
-                RiseOn.Utils.Editor.ReplaceTypeTool.Replace(new Object[] { host }, nameof(DrawerAuditHost.property) + "." + nameof(TransitionProperty<Transform, Vector3>.modifier), typeof(BlendModifier<object, Vector3>));
+                RiseOn.Core.Editor.ReplaceTypeTool.Replace(new Object[] { host }, nameof(DrawerAuditHost.property) + "." + nameof(TransitionProperty<Transform, Vector3>.modifier), typeof(BlendModifier<object, Vector3>));
                 Undo.FlushUndoRecordObjects();
                 using (var serialized = EditorResourcesAttribute.Serialized(host)) Assert.That(serialized.FindProperty(nameof(DrawerAuditHost.property) + "." + nameof(TransitionProperty<Transform, Vector3>.modifier)).managedReferenceValue, Is.TypeOf<BlendModifier<object, Vector3>>());
                 Assert.That(Undo.GetCurrentGroup(), Is.EqualTo(group + 1), "Utils creates exactly its own standard group.");
@@ -164,10 +164,23 @@ namespace RiseOn.Transitions.Tests {
             var changed = false; Exception failure = null;
             var before = EditorJsonUtility.ToJson(host);
             try {
+                tree.UpdateTree();
+                var node = tree.GetPropertyAtPath(nameof(DrawerAuditHost.noneNode));
+                Assert.That(node, Is.Not.Null, "The Odin type-change fixture must expose noneNode; retain ShowInInspector on its SerializeReference field.");
+                Assert.That(node.BaseValueEntry, Is.Not.Null, "The ordinary Odin replacement must use the field's base value entry.");
+                Assert.That(node.BaseValueEntry.BaseValueType, Is.EqualTo(typeof(ITransitionNode<Transform>)));
+                Assert.That(node.BaseValueEntry.ValueCount, Is.EqualTo(1));
+                Assert.That(node.BaseValueEntry.WeakValues[0], Is.SameAs(host.noneNode));
+                using (var serialized = tree.UnitySerializedObject.FindProperty(nameof(DrawerAuditHost.noneNode))) {
+                    Assert.That(serialized, Is.Not.Null, "ShowInInspector must expose an existing Unity-serialized field.");
+                    Assert.That(serialized.propertyType, Is.EqualTo(SerializedPropertyType.ManagedReference));
+                }
                 window.ExtraDraw = () => {
                     tree.BeginDraw(true);
                     try {
-                        var property = tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.DrawerAuditHost.noneNode)); property.Draw();
+                        var property = tree.GetPropertyAtPath(nameof(DrawerAuditHost.noneNode));
+                        Assert.That(property, Is.Not.Null, "noneNode must remain available during the ordinary Odin draw cycle.");
+                        property.Draw();
                         if (!changed && Event.current.type is EventType.Repaint) {
                             Undo.IncrementCurrentGroup();
                             property.BaseValueEntry.WeakValues[0] = new TransitionBranch<Transform, Transform>("parent");
@@ -180,7 +193,7 @@ namespace RiseOn.Transitions.Tests {
                 var deadline = EditorApplication.timeSinceStartup + 600;
                 while (!changed && failure is null && EditorApplication.timeSinceStartup < deadline) { window.Repaint(); yield return null; }
                 window.ExtraDraw = null;
-                if (failure is not null) throw failure;
+                if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
                 Assert.That(changed, Is.True, "Liveness: an explicit Editor repaint must arrive.");
                 Undo.FlushUndoRecordObjects();
                 Assert.That(host.noneNode, Is.TypeOf<TransitionBranch<Transform, Transform>>());
@@ -219,7 +232,7 @@ namespace RiseOn.Transitions.Tests {
                 Is.EqualTo(2), "The Odin field and title use the common drawing normalization; the ellipsized label is drawn once.");
             var normalization = module.GetType(typeof(InspectorRects).FullName).Methods.Single(method => method.Name == nameof(InspectorRects.Draw));
             var steps = normalization.Body.Instructions.Select(instruction => instruction.Operand).OfType<Mono.Cecil.MethodReference>().Select(method => method.Name).ToArray();
-            Assert.That(steps, Is.EqualTo(new[] { nameof(InspectorRects.Whole), nameof(RiseOn.Utils.Editor.PixelUtils.Snap) }));
+            Assert.That(steps, Is.EqualTo(new[] { nameof(InspectorRects.Whole), nameof(RiseOn.Core.Editor.PixelUtility.Snap) }));
             var whole = module.GetType(typeof(InspectorRects).FullName).Methods.Single(method => method.Name == nameof(InspectorRects.Whole));
             Assert.That(whole.Body.Instructions.Select(instruction => instruction.Operand).OfType<Mono.Cecil.MethodReference>().Count(call =>
                 call.DeclaringType.FullName == typeof(Mathf).FullName && call.Name == nameof(Mathf.Round)), Is.GreaterThanOrEqualTo(4));
@@ -278,14 +291,24 @@ namespace RiseOn.Transitions.Tests {
             var a = first.AddComponent<DrawerAuditHost>(); var b = second.AddComponent<DrawerAuditHost>(); var c = third.AddComponent<DrawerAuditHost>();
             foreach (var host in new[] { a, b, c }) { host.assigned.Source = TransitionSource.Custom; host.assigned.Custom.Add(first.transform); }
             using var single = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(b)); using var multi = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { b, c }));
-            var locked = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var selected = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var onePaint = 0; var multiPaint = 0;
+            var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var onePaint = 0; var multiPaint = 0;
             try {
-                locked.ExtraDraw = () => { single.Draw(false); if (Event.current.type is EventType.Repaint) onePaint++; };
-                selected.ExtraDraw = () => { multi.Draw(false); if (Event.current.type is EventType.Repaint) multiPaint++; };
-                locked.position = new Rect(20, 40, 340, 500); selected.position = new Rect(380, 40, 700, 500);
-                locked.ShowUtility(); selected.ShowUtility();
+                // Separate trees keep independent drawer/context state in one native host.
+                window.ExtraDraw = () => {
+                    GUILayout.BeginHorizontal();
+                    try {
+                        GUILayout.BeginVertical(GUILayout.Width(340));
+                        try { single.Draw(false); if (Event.current.type is EventType.Repaint) onePaint++; }
+                        finally { GUILayout.EndVertical(); }
+                        GUILayout.BeginVertical(GUILayout.Width(700));
+                        try { multi.Draw(false); if (Event.current.type is EventType.Repaint) multiPaint++; }
+                        finally { GUILayout.EndVertical(); }
+                    } finally { GUILayout.EndHorizontal(); }
+                };
+                window.position = new Rect(20, 40, 1060, 500);
+                window.ShowUtility();
                 var deadline = EditorApplication.timeSinceStartup + 600;
-                while ((onePaint is 0 || multiPaint is 0) && EditorApplication.timeSinceStartup < deadline) { locked.Repaint(); selected.Repaint(); yield return null; }
+                while ((onePaint is 0 || multiPaint is 0) && EditorApplication.timeSinceStartup < deadline) { window.Repaint(); yield return null; }
                 Assert.That(onePaint, Is.GreaterThan(0)); Assert.That(multiPaint, Is.GreaterThan(0));
                 Assert.That(((IUntypedTarget)b.assigned.Custom.Targets[0]).Object, Is.SameAs(first.transform)); Assert.That(((IUntypedTarget)c.assigned.Custom.Targets[0]).Object, Is.SameAs(first.transform));
                 var beforeB = EditorJsonUtility.ToJson(b); var beforeC = EditorJsonUtility.ToJson(c);
@@ -295,7 +318,7 @@ namespace RiseOn.Transitions.Tests {
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
                 Assert.That(EditorJsonUtility.ToJson(b), Is.EqualTo(beforeB)); Assert.That(EditorJsonUtility.ToJson(c), Is.EqualTo(beforeC));
             } finally {
-                locked.ExtraDraw = null; selected.ExtraDraw = null; locked.Close(); selected.Close();
+                window.ExtraDraw = null; window.Close();
                 Object.DestroyImmediate(first); Object.DestroyImmediate(second); Object.DestroyImmediate(third);
             }
         }

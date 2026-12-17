@@ -1,9 +1,9 @@
 ﻿using System;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// A field and a reserved button cell on its first line, keeping the field's width and the row's spacing while the button comes and goes.
     /// </summary>

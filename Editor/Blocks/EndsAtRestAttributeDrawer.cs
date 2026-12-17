@@ -1,10 +1,10 @@
-﻿using RiseOn.Utils.Editor;
-using RiseOn.Utils.LitMotion;
+﻿using RiseOn.Core.Editor;
+using RiseOn.Core.LitMotion;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Warns when an invalid ease makes the modifier contribute identity at every t until the ease is fixed.</summary>
     internal sealed class EndsAtRestAttributeDrawer : OdinAttributeDrawer<EndsAtRestAttribute, EaseExt> {
         protected override void DrawPropertyLayout(GUIContent label) {
@@ -20,7 +20,7 @@ namespace RiseOn.Transitions.Editor {
                 }
             }
 
-            if (hasInvalidEnd) HelpBoxUtils.Draw($"A selected curve ends at {invalidEnd:0.###}, not 1: the modifier is ignored and contributes identity at every t until the ease is fixed.", MessageType.Warning);
+            if (hasInvalidEnd) HelpBoxUtility.Draw($"A selected curve ends at {invalidEnd:0.###}, not 1: the modifier is ignored and contributes identity at every t until the ease is fixed.", MessageType.Warning);
         }
     }
 }

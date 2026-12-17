@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor.PackageManager;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class DocumentationContractTests {
         [Test]
@@ -28,16 +28,16 @@ namespace RiseOn.Transitions.Tests {
         [Test]
         public void RootReadmesKeepCanonicalSectionOrderAndContent() {
             var transitions = PackageInfo.FindForAssembly(typeof(Transition).Assembly).resolvedPath;
-            var serializables = PackageInfo.FindForAssembly(typeof(RiseOn.Serializables.SerType).Assembly).resolvedPath;
+            var serializables = PackageInfo.FindForAssembly(typeof(RiseOn.Serialization.SerType).Assembly).resolvedPath;
             var transitionText = File.ReadAllText(Path.Combine(transitions, "README.md"));
             var transitionOrder = new[] {
                 "Overview", "Requirements", "Installation", "Quick start", "Components",
                 "Runtime and linking", "Change log", "Development", "License"
             };
             var transitionContent = new[] {
-                ("Overview", "com.riseon.transitions"),
-                ("Requirements", "Unity 6000.3"),
-                ("Requirements", "com.riseon.utils"),
+                ("Overview", "com.riseon.transition"),
+                ("Requirements", "Unity 6000.7.0f1"),
+                ("Requirements", "com.riseon.core"),
                 ("Installation", "riseon:self-install"),
                 ("Quick start", "Apply(progress)"),
                 ("Components", "Runtime/README.md"),
@@ -51,9 +51,9 @@ namespace RiseOn.Transitions.Tests {
                 "Overview", "Requirements", "Installation", "Quick start", "Components",
                 "Change log", "Development", "License"
             }, new[] {
-                ("Overview", "com.riseon.serializables"),
+                ("Overview", "com.riseon.serialization"),
                 ("Requirements", "Odin Inspector"),
-                ("Requirements", "com.riseon.utils"),
+                ("Requirements", "com.riseon.core"),
                 ("Installation", "riseon:self-install"),
                 ("Quick start", "SerType"),
                 ("Quick start", "SerObject<IReferenceTarget>"),
@@ -65,33 +65,34 @@ namespace RiseOn.Transitions.Tests {
                 ("License", "LICENSE.md")
             });
 
-            var movedRequirement = transitionText.Replace("- Unity 6000.3.", "")
-                .Replace("## Components", "## Components\n\n- Unity 6000.3.");
+            var movedRequirement = transitionText.Replace("- Unity 6000.7.0f1.", "")
+                .Replace("## Components", "## Components\n\n- Unity 6000.7.0f1.");
             Assert.Throws<AssertionException>(() => AssertRootReadme(movedRequirement, transitionOrder, transitionContent));
             var wrongContents = transitionText.Replace("- [Overview](#overview)", "- [Requirements](#requirements)");
             Assert.Throws<AssertionException>(() => AssertRootReadme(wrongContents, transitionOrder, transitionContent));
             TestContext.Out.WriteLine("Controls rejected: requirement moved to Components; Contents order differs from body.");
-        }
 
-        private static void AssertRootReadme(string text, string[] expectedOrder, (string heading, string content)[] content) {
-            var headings = Regex.Matches(text, @"(?m)^## ([^\r\n]+)")
-                .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
-            Assert.That(headings, Is.EqualTo(new[] { "Contents" }.Concat(expectedOrder)), "body headings");
-            var contentsStart = text.IndexOf("## Contents", StringComparison.Ordinal);
-            var contentsEnd = text.IndexOf("\n## ", contentsStart + 1, StringComparison.Ordinal);
-            var contents = text.Substring(contentsStart, contentsEnd - contentsStart);
-            var links = Regex.Matches(contents, @"(?m)^- \[([^\]]+)\]\(#([^\)]+)\)")
-                .Cast<Match>().ToArray();
-            Assert.That(links.Select(match => match.Groups[1].Value), Is.EqualTo(expectedOrder), "Contents order");
-            Assert.That(links.Select(match => match.Groups[2].Value),
-                Is.EqualTo(expectedOrder.Select(heading => heading.ToLowerInvariant().Replace(' ', '-'))), "Contents anchors");
-            foreach (var expected in content) {
-                var start = text.IndexOf("## " + expected.heading, StringComparison.Ordinal);
-                var next = text.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
-                var section = text.Substring(start, next < 0 ? text.Length - start : next - start);
-                Assert.That(section.Trim(), Is.Not.Empty, expected.heading);
-                Assert.That(section, Does.Contain(expected.content), expected.heading);
+            static void AssertRootReadme(string text, string[] expectedOrder, (string heading, string content)[] content) {
+                var headings = Regex.Matches(text, @"(?m)^## ([^\r\n]+)")
+                    .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
+                Assert.That(headings, Is.EqualTo(new[] { "Contents" }.Concat(expectedOrder)), "body headings");
+                var contentsStart = text.IndexOf("## Contents", StringComparison.Ordinal);
+                var contentsEnd = text.IndexOf("\n## ", contentsStart + 1, StringComparison.Ordinal);
+                var contents = text.Substring(contentsStart, contentsEnd - contentsStart);
+                var links = Regex.Matches(contents, @"(?m)^- \[([^\]]+)\]\(#([^\)]+)\)")
+                    .Cast<Match>().ToArray();
+                Assert.That(links.Select(match => match.Groups[1].Value), Is.EqualTo(expectedOrder), "Contents order");
+                Assert.That(links.Select(match => match.Groups[2].Value),
+                    Is.EqualTo(expectedOrder.Select(heading => heading.ToLowerInvariant().Replace(' ', '-'))), "Contents anchors");
+                foreach (var expected in content) {
+                    var start = text.IndexOf("## " + expected.heading, StringComparison.Ordinal);
+                    var next = text.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+                    var section = text.Substring(start, next < 0 ? text.Length - start : next - start);
+                    Assert.That(section.Trim(), Is.Not.Empty, expected.heading);
+                    Assert.That(section, Does.Contain(expected.content), expected.heading);
+                }
             }
         }
+
     }
 }

@@ -2,13 +2,13 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace RiseOn.Transitions.Generators {
+namespace RiseOn.Transition.Generators {
     /// <summary>
     /// Finds operation implementations in a compilation: classes and structs that implement a contract derived from <c>IOperation</c>.
     /// </summary>
     internal static class OperationSymbols {
-        public const string Operation = "RiseOn.Transitions.IOperation";
-        public const string PackAssembly = "RiseOn.Transitions";
+        public const string Operation = "RiseOn.Transition.IOperation";
+        public const string PackAssembly = "RiseOn.Transition";
 
         /// <summary>
         /// The contracts <paramref name="type"/> implements, such as <c>IAddition&lt;Vector2&gt;</c>; empty when it is not an implementation.

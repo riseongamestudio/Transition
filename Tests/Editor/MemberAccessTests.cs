@@ -2,7 +2,7 @@
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MemberAccessTests {
         [TestCase(null)]
@@ -242,13 +242,13 @@ namespace RiseOn.Transitions.Tests {
     }
 }
 
-namespace RiseOn.Transitions.Tests.First {
+namespace RiseOn.Transition.Tests.First {
     public interface IValue {
         float Value { get; set; }
     }
 }
 
-namespace RiseOn.Transitions.Tests.Second {
+namespace RiseOn.Transition.Tests.Second {
     public interface IValue {
         float Value { get; set; }
     }

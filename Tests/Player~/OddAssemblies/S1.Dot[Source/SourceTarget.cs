@@ -1,5 +1,5 @@
-﻿using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+﻿using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine.Scripting;
 namespace Odd {
     public class SourceTarget {

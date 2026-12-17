@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The pack's operations on Longs; interpolation rounds to the nearest.<br/>
     /// Mixing applies rounded, saturating offsets without converting the stored rest to double.

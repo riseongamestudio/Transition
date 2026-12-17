@@ -1,5 +1,5 @@
 ﻿using System;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 
 namespace ReviewerBracket {
     [Serializable] public class Payload : IReviewerPayload {

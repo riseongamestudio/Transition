@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.Build;
@@ -12,7 +12,7 @@ using UnityEngine;
 
 // Content and Player scenarios of the s6 round. Each method runs in one Editor session.
 public static class S6Content {
-    private static string Descriptor => UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transitions.xml";
+    private static string Descriptor => UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transition.xml";
 
     // Bakes the processor's final state into the source scene, so a content scene whose journal is gone still has the
     // same members in its source. The extra object carries a node that the processor removes (review12 finding 4).
@@ -21,8 +21,8 @@ public static class S6Content {
         var host = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<S4ContentHost>()).Single();
         var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(candidate => candidate.GetName().Name is "Reviewer.Dot[Payload]");
         host.Payload = (IReviewerPayload)Activator.CreateInstance(assembly.GetType("ReviewerBracket.ArrayPayload"));
-        var branch = new RiseOn.Transitions.TransitionBranch<S4ContentHost, IReviewerPayload>(nameof(S4ContentHost.Child));
-        branch.Nodes.Add((RiseOn.Transitions.ITransitionNode<IReviewerPayload>)LinkerProbe.Node<IReviewerPayload>(nameof(IReviewerPayload.Value)));
+        var branch = new RiseOn.Transition.TransitionBranch<S4ContentHost, IReviewerPayload>(nameof(S4ContentHost.Child));
+        branch.Nodes.Add((RiseOn.Transition.ITransitionNode<IReviewerPayload>)LinkerProbe.Node<IReviewerPayload>(nameof(IReviewerPayload.Value)));
         host.Node = branch;
         if (!scene.GetRootGameObjects().Any(root => root.name is "S6 removed by processor")) {
             new GameObject("S6 removed by processor").AddComponent<LinkerSceneHost>().Node = LinkerProbe.Node<LinkerTarget>(nameof(LinkerTarget.Unused));
@@ -52,7 +52,7 @@ public static class S6Content {
             case "preinstall":
                 // Content built before the pack was installed: Addressables' own link.xml, no descriptor, no journal.
                 File.Delete(Descriptor); File.Delete(json);
-                var journal = Path.GetFullPath("Library/RiseOn.Transitions/ContentScenes");
+                var journal = Path.GetFullPath("Library/RiseOn.Transition/ContentScenes");
                 if (!journal.StartsWith(Path.GetFullPath("Library") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Unexpected journal path");
                 if (Directory.Exists(journal)) Directory.Delete(journal, true);
                 break;
@@ -81,17 +81,17 @@ public static class S6Content {
             locationPathName = "Build/S6Both/Both.exe", options = BuildOptions.None
         });
         if (report.summary.result is not UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new BuildFailedException("Both " + report.summary.result);
-        File.Copy("Library/RiseOn.Transitions/link.xml", "D:/Temp/transitions-1.1/logs/f-both-" + Environment.GetEnvironmentVariable("S6_PHASE") + ".xml", true);
+        File.Copy("Library/RiseOn.Transition/link.xml", "D:/Temp/transitions-1.1/logs/f-both-" + Environment.GetEnvironmentVariable("S6_PHASE") + ".xml", true);
         Debug.Log("S6_BOTH count=" + S6BothObserver.Count);
     }
 
     public static void ProbeHash() {
         var scene = "Assets/S4Content.unity";
         var guid = AssetDatabase.AssetPathToGUID(scene);
-        var journal = File.ReadAllText("Library/RiseOn.Transitions/ContentScenes/StandaloneWindows64/" + guid + ".json");
+        var journal = File.ReadAllText("Library/RiseOn.Transition/ContentScenes/StandaloneWindows64/" + guid + ".json");
         var revision = journal.Split(new[] { "\"Revision\":\"" }, StringSplitOptions.None)[1].Split('"')[0];
         Debug.Log("S6_PROBE journal=" + journal.Split(new[] { "\"Output\":\"" }, StringSplitOptions.None)[1].Split('"')[0] + " before=" + AssetDatabase.GetAssetDependencyHash(scene));
-        AssetDatabase.RegisterCustomDependency(RiseOn.Transitions.Editor.LinkerSceneCache.DependencyKey(BuildTarget.StandaloneWindows64, guid, false), Hash128.Compute(revision));
+        AssetDatabase.RegisterCustomDependency(RiseOn.Transition.Editor.LinkerSceneCache.DependencyKey(BuildTarget.StandaloneWindows64, guid, false), Hash128.Compute(revision));
         Debug.Log("S6_PROBE after=" + AssetDatabase.GetAssetDependencyHash(scene));
         AssetDatabase.Refresh();
         Debug.Log("S6_PROBE refreshed=" + AssetDatabase.GetAssetDependencyHash(scene));

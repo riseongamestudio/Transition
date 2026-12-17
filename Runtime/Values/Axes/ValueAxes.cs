@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The named float axes of struct types, such as <c>x</c> of a <see cref="Vector2"/>, used by <see cref="AxisModifier&lt;T, TVector&gt;"/> and <see cref="AxisSource&lt;T, TVector&gt;"/>.<br/>
     /// Vectors, colors and rects come registered; register other structs with <see cref="Register&lt;TStruct&gt;"/> before anything reads an axis of them.<br/>

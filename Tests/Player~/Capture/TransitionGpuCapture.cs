@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     /// <summary>RenderDoc's public application API, version 1.6.0.<br/>Only the evidence driver calls this; no Unity internals or desktop capture are involved.</summary>
     internal static class TransitionGpuCapture {
         private static IntPtr api;

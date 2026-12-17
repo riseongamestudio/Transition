@@ -6,8 +6,8 @@ using System.Linq;
 using System.Reflection;
 using System.Xml;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.Build.Reporting;
@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [InitializeOnLoad]
     [EditorResources]
     public sealed class LinkerIntegrationTests {
@@ -35,7 +35,7 @@ namespace RiseOn.Transitions.Tests {
                 Prepare();
                 var bytes = AssetDatabase.GetAllAssetPaths().Where(path => path.StartsWith(Folder, StringComparison.Ordinal) && File.Exists(path)).ToDictionary(path => path, File.ReadAllBytes);
                 var output = Path.Combine(FixtureProject.WorkDirectory, "integration/Probe.exe");
-                var descriptor = Path.GetFullPath("Library/RiseOn.Transitions/link.xml");
+                var descriptor = Path.GetFullPath("Library/RiseOn.Transition/link.xml");
                 Directory.CreateDirectory(Path.GetDirectoryName(descriptor));
                 File.Delete(descriptor);
                 // Unity bug: bracket-named generic managed reference triggers this exact native assertion. Issue ID pending submission.
@@ -61,12 +61,12 @@ namespace RiseOn.Transitions.Tests {
                 var expected = new[] { "Closed", "BuildOnly", "Instance", "Variant", "Asset", "Controller", "Playable", "Resource", "Child", "Embedded", "NestedAsset", "ReferencedAsset", "SameOrder" };
                 var xml = new XmlDocument();
                 xml.Load(returned);
-                Assert.That(xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.LinkerTarget' and @preserve='nothing']"), Is.Not.Null, "Content preserves only observed declarations.");
+                Assert.That(xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.LinkerTarget' and @preserve='nothing']"), Is.Not.Null, "Content preserves only observed declarations.");
                 xml.LoadXml(TransitionLinkerProcessor.BuildLinkXml(report.GetFiles().Where(file => file.role is "ManagedLibrary" or "DependentManagedLibrary" or "ManagedEngineAPI").Select(file => file.path), LinkerAssets.ReadMembers(LinkerAssets.Inputs(report), true)));
-                var target = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.LinkerTarget']");
+                var target = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.LinkerTarget']");
                 Assert.That(target.ChildNodes.Cast<XmlElement>().Select(member => member.GetAttribute("name")), Is.EquivalentTo(expected.Concat(new[] { "field", "Property" })));
-                Assert.That(xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.LinkerOuter`1/Inner`1']/property[@name='ĐộMờ']"), Is.Not.Null);
-                Assert.That(xml.SelectNodes("/linker/assembly[@fullname='RiseOn.Transitions.TestFixtures']/type/field | /linker/assembly[@fullname='RiseOn.Transitions.TestFixtures']/type/property").Count, Is.EqualTo(22));
+                Assert.That(xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.LinkerOuter`1/Inner`1']/property[@name='ĐộMờ']"), Is.Not.Null);
+                Assert.That(xml.SelectNodes("/linker/assembly[@fullname='RiseOn.Transition.TestFixtures']/type/field | /linker/assembly[@fullname='RiseOn.Transition.TestFixtures']/type/property").Count, Is.EqualTo(22));
                 Assert.That(xml.SelectSingleNode("/linker/assembly[@fullname='Reviewer.Dot[Payload]']/type[@fullname='ReviewerBracket.Payload' and @preserve='all']"), Is.Not.Null, "Keep concrete payload data, accessors and default constructor from live objects.");
                 var previewCount = EditorSceneManager.previewSceneCount;
                 // A Resources scene whose file vanishes after the build is still listed as an input, but cannot be opened:
@@ -104,7 +104,7 @@ namespace RiseOn.Transitions.Tests {
             try {
                 Prepare();
                 var output = Path.Combine(FixtureProject.WorkDirectory, "integration/Scope.exe");
-                var descriptor = Path.GetFullPath("Library/RiseOn.Transitions/link.xml");
+                var descriptor = Path.GetFullPath("Library/RiseOn.Transition/link.xml");
                 string Build() {
                     // Unity bug: bracket-named generic managed reference triggers this exact native assertion. Issue ID pending submission.
                     LogAssert.Expect(LogType.Assert, "Assertion failed on expression: 'classAndNamespaceIndex.size() == 0'");
@@ -151,7 +151,7 @@ namespace RiseOn.Transitions.Tests {
                     assembly.Write(path);
                 }
                 new LinkerAssets().OnPreprocessBuild(null);
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions could not preserve member 'Marked' in asset '{name}.dll', assembly '{name}': Unity's linker cannot select that assembly name.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition could not preserve member 'Marked' in asset '{name}.dll', assembly '{name}': Unity's linker cannot select that assembly name.");
                 var xml = new XmlDocument();
                 xml.LoadXml(TransitionLinkerProcessor.BuildLinkXml(new[] { path, typeof(float).Assembly.Location }, Array.Empty<MemberInfo>()));
                 Assert.That(xml.SelectSingleNode("/linker/assembly[@fullname='" + name + "']"), Is.Null);
@@ -169,7 +169,7 @@ namespace RiseOn.Transitions.Tests {
                 new LinkerAssets().OnPreprocessBuild(null);
                 Assert.That(LinkerAssets.ReadMembers(paths.Concat(paths), true).Length, Is.EqualTo(1));
                 var assembly = typeof(LinkerTarget).Assembly.GetName().Name;
-                foreach (var path in paths) LogAssert.Expect(LogType.Warning, $"RiseOn Transitions could not preserve member 'Asset' in asset '{path}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
+                foreach (var path in paths) LogAssert.Expect(LogType.Warning, $"RiseOn Transition could not preserve member 'Asset' in asset '{path}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
                 LinkerAssets.WarnAssembly(assembly, "Asset");
                 LinkerAssets.WarnAssembly(assembly, "Asset");
             } finally {
@@ -190,7 +190,7 @@ namespace RiseOn.Transitions.Tests {
                 second.Node = new TransitionBranch<LinkerTarget, LinkerLeaf>(name);
                 AssetDatabase.AddObjectToAsset(second, asset);
                 AssetDatabase.SaveAssets();
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions skipped a node in asset 'Assets/S1MissingMember.asset': member '{name}' does not resolve on 'RiseOn.Transitions.TestFixtures.LinkerTarget'.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition skipped a node in asset 'Assets/S1MissingMember.asset': member '{name}' does not resolve on 'RiseOn.Transition.TestFixtures.LinkerTarget'.");
                 Assert.That(LinkerAssets.ReadMembers(new[] { Path, Path }), Is.Empty);
             } finally { AssetDatabase.DeleteAsset(Path); }
         }
@@ -205,7 +205,7 @@ namespace RiseOn.Transitions.Tests {
                 var reloaded = AssetDatabase.LoadAssetAtPath<LinkerAssetHost>(path);
                 Assert.That(reloaded.Node, Is.Null);
                 Assert.That(UnityEditor.SerializationUtility.GetManagedReferencesWithMissingTypes(reloaded).Length, Is.EqualTo(1));
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions skipped a node in asset '{path}': Unity could not deserialize a managed-reference type.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition skipped a node in asset '{path}': Unity could not deserialize a managed-reference type.");
                 Assert.That(LinkerAssets.ReadMembers(new[] { path, path }), Is.Empty);
             } finally { AssetDatabase.DeleteAsset(path); }
         }

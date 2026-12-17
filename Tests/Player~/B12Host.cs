@@ -1,4 +1,4 @@
-﻿using RiseOn.Transitions;
+﻿using RiseOn.Transition;
 using UnityEngine;
 
 public sealed class B12Host : MonoBehaviour {

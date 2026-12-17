@@ -1,4 +1,4 @@
-﻿namespace RiseOn.Transitions {
+﻿namespace RiseOn.Transition {
     /// <summary>
     /// What the Editor reaches on a branch without knowing its types: the object it reaches for the preview.
     /// </summary>

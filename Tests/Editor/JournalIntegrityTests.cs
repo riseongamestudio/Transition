@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
+using RiseOn.Transition.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class JournalIntegrityTests {
         [TestCase(nameof(LinkerSceneCache.Snapshot.Schema))] [TestCase(nameof(LinkerSceneCache.Snapshot.Scene))] [TestCase(nameof(LinkerSceneCache.Snapshot.Inputs))] [TestCase(nameof(LinkerSceneCache.Snapshot.Target))]

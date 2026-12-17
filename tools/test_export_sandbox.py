@@ -34,7 +34,7 @@ class ExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             transitions = base / 'transitions'; serializables = base / 'serializables'
-            for root, name in ((transitions, 'com.riseon.transitions'), (serializables, 'com.riseon.serializables')):
+            for root, name in ((transitions, 'com.riseon.transition'), (serializables, 'com.riseon.serialization')):
                 root.mkdir(); git(root, 'init', '-q')
                 (root / 'package.json').write_text(json.dumps({'name': name}))
                 (root / 'README.md').write_text('sealed')
@@ -43,7 +43,7 @@ class ExportTests(unittest.TestCase):
             alternate = base / 'serializables-alternate'
             shutil.copytree(serializables, alternate)
             resolved = sealed_sources(seal_path, transitions, alternate)
-            self.assertEqual(resolved['packages']["com.riseon.serializables"]['root'], str(alternate.resolve()))
+            self.assertEqual(resolved['packages']["com.riseon.serialization"]['root'], str(alternate.resolve()))
             (alternate / 'README.md').write_text('different root bytes')
             with self.assertRaises(ValueError): sealed_sources(seal_path, transitions, alternate)
 

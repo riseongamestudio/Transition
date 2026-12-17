@@ -1,25 +1,29 @@
 ﻿using System;
 using Object = UnityEngine.Object;
-using RiseOn.Utils.Editor.SearchWindow;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor.SearchWindow;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a None target, added by selecting the None row rather than canceling the picker, as Odin draws an empty reference field, whose click picks it the same way: a GameObject beside the field, then the type to target it as.<br/>
     /// Odin's own picker for it cannot build a <see cref="TransitionTarget{T}"/>.
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
-    internal sealed class NoneTargetDrawer : OdinValueDrawer<ITransitionTarget> {
+    internal sealed class NoneTargetDrawer : OdinValueDrawer<ITransitionTarget>, IDisposable {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
+
         protected override bool CanDrawValueProperty(InspectorProperty property) {
             return property.ValueEntry.WeakSmartValue is null;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var row = SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect());
             var field = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
             var id = GUIUtility.GetControlID(FocusType.Keyboard, row);
@@ -34,8 +38,9 @@ namespace RiseOn.Transitions.Editor {
 
         }
         internal static void ShowPicker(NoneTargetDrawer @this, Rect field) {
-            ChoiceSearchWindow.Open(field, "Target", TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object), ((Object Holder, Type Type) choice) => {
-                @this.Property.Tree.DelayActionUntilRepaint(() => {
+            var edit = @this.input.Capture(@this.Property);
+            PickerOpening.Open(field, "Target", TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object), ((Object Holder, Type Type) choice) => {
+                edit(() => {
                     var mapped = TransitionFieldDrawing.MapSelection(@this.Property, choice.Holder, choice.Type);
                     if (mapped is null) return;
                     TransitionAssetEditing.AssignValues(@this.Property, "Assign Transition Target", index => TargetTypeUtils.Create(choice.Type, mapped[index]));

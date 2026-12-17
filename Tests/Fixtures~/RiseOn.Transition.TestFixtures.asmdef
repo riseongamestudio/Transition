@@ -1,8 +1,8 @@
 {
-    "name": "RiseOn.Transitions.PlayMode.Tests",
+    "name": "RiseOn.Transition.TestFixtures",
+    "rootNamespace": "RiseOn.Transition.TestFixtures",
     "references": [
-        "RiseOn.Transitions",
-        "RiseOn.Transitions.TestFixtures",
+        "RiseOn.Transition",
         "LitMotion"
     ],
     "includePlatforms": [],
@@ -13,6 +13,5 @@
     "defineConstraints": [
         "ODIN_INSPECTOR",
         "UNITY_INCLUDE_TESTS"
-    ],
-    "rootNamespace": "RiseOn.Transitions.PlayMode.Tests"
+    ]
 }

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 using LitMotion;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;

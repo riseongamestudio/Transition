@@ -9,7 +9,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     internal interface IHiddenTransition {
         [TransitionMember] float Value { get; set; }
         [TransitionMember] internal float InternalValue { get; set; }

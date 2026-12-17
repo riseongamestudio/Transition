@@ -1,6 +1,10 @@
 # Player linker verification
 
-Use a disposable sandbox with Odin, Utils registry 6.1.3, Addressables and this package in `testables`. Run:
+Use a fresh Unity 6000.7.0f1 project with Odin, Core 8.0.0,
+Core.LitMotion 4.0.0, Addressables and both sealed packages in `testables`.
+The builder validates RiseOn versions against the sealed package manifests.
+Check the resolved lock file, redirect build output paths into the
+disposable project and prepare the fixture with explicit roots.
 
 ```text
 python Tests/Player~/Editor/S3SandboxSetup.py --transitions-root <transitions-root> --serializables-root <serializables-root> --sandbox <sandbox> --seal <seal-json> --plugins <Odin-plugins-root>

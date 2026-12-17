@@ -5,7 +5,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>A transition for objects supplied by code.<br/>Asset accepts a Priority list or a Single; Custom keeps inline first-match rules, without a target field.</summary>
     [Serializable]
     public sealed class SuppliedTransition<T> : ITransitionField where T : class {

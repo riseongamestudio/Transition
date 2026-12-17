@@ -3,16 +3,16 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object=UnityEngine.Object;
 public sealed class R7PasteWindow:EditorWindow { public Action Draw;void OnGUI()=>Draw?.Invoke(); }
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
 [EditorResources]
 public sealed class ReviewRound7Tests {
     [UnityTest] public IEnumerator SingleSelectionOdinClipboardPaste()=>Paste(false,Sirenix.Utilities.Editor.CopyModes.DeepCopy);
@@ -43,7 +43,7 @@ public sealed class ReviewRound7Tests {
             Sirenix.Utilities.Editor.Clipboard.Copy(depth==0?(object)a.assigned:depth==1?a.assigned.Custom:a.assigned.Custom.Targets[0],mode);
             window.Draw=()=>{
                 tree.BeginDraw(true);
-                try{var field=tree.GetPropertyAtPath(nameof(DrawerAuditHost.assigned));field.Draw();var property=depth==0?field:depth==1?field.Children[nameof(AssignedTransition.custom)]:field.Children[nameof(AssignedTransition.custom)].Children[nameof(Transition.targets)].Children[nameof(RiseOn.Serializables.ListSerRef<ITransitionTarget>.items)].Children[0].Children[0];if(!written&&Event.current.type==EventType.Repaint){Assert.That(property.ValueEntry.IsEditable&&Sirenix.Utilities.Editor.Clipboard.CanPaste(property.ValueEntry.BaseValueType),Is.True,"The actual Odin Paste menu enabling conditions hold.");Undo.IncrementCurrentGroup();for(var i=0;i<property.ValueEntry.ValueCount;i++)property.ValueEntry.WeakValues[i]=Sirenix.Utilities.Editor.Clipboard.Paste();property.ValueEntry.WeakValues.ForceMarkDirty();written=true;}}
+                try{var field=tree.GetPropertyAtPath(nameof(DrawerAuditHost.assigned));field.Draw();var property=depth==0?field:depth==1?field.Children[nameof(AssignedTransition.custom)]:field.Children[nameof(AssignedTransition.custom)].Children[nameof(Transition.targets)].Children[nameof(RiseOn.Serialization.ListSerRef<ITransitionTarget>.items)].Children[0].Children[0];if(!written&&Event.current.type==EventType.Repaint){Assert.That(property.ValueEntry.IsEditable&&Sirenix.Utilities.Editor.Clipboard.CanPaste(property.ValueEntry.BaseValueType),Is.True,"The actual Odin Paste menu enabling conditions hold.");Undo.IncrementCurrentGroup();for(var i=0;i<property.ValueEntry.ValueCount;i++)property.ValueEntry.WeakValues[i]=Sirenix.Utilities.Editor.Clipboard.Paste();property.ValueEntry.WeakValues.ForceMarkDirty();written=true;}}
                 catch(Exception e){failure=e;}finally{tree.EndDraw();}
             };
             window.ShowUtility();var deadline=EditorApplication.timeSinceStartup+120;
@@ -53,7 +53,7 @@ public sealed class ReviewRound7Tests {
             foreach(var owner in owners)Assert.That(TransitionUses.Inspect(owner,owners).Count(issue=>issue.FieldPath==nameof(DrawerAuditHost.assigned)),Is.EqualTo(1));
             TestContext.WriteLine("BEFORE mode="+mode+" multi="+multi+" sourceShared="+ReferenceEquals(a.assigned,b.assigned)+" assignedShared="+ReferenceEquals(b.assigned,c.assigned)+" targetShared="+(multi&&ReferenceEquals(b.assigned.Custom.Targets[0],c.assigned.Custom.Targets[0])));
             TransitionUseRepair.Repair(owners,nameof(DrawerAuditHost.assigned));
-            foreach(var owner in owners.Cast<DrawerAuditHost>()){var value=((TransitionTarget<Transform>)owner.assigned.Custom.Targets[0]).Target;TestContext.WriteLine("AFTER owner="+owner.name+" expected="+owner.transform.GetInstanceID()+" actual="+value.GetInstanceID()+" actualName="+value.name+" JSON="+EditorJsonUtility.ToJson(owner));}
+            foreach(var owner in owners.Cast<DrawerAuditHost>()){var value=((TransitionTarget<Transform>)owner.assigned.Custom.Targets[0]).Target;TestContext.WriteLine("AFTER owner="+owner.name+" expected="+owner.transform.GetEntityId()+" actual="+value.GetEntityId()+" actualName="+value.name+" JSON="+EditorJsonUtility.ToJson(owner));}
             TestContext.WriteLine("SOURCE after="+((TransitionTarget<Transform>)a.assigned.Custom.Targets[0]).Target.name);
             var mapped=owners.Cast<DrawerAuditHost>().All(owner=>((TransitionTarget<Transform>)owner.assigned.Custom.Targets[0]).Target==owner.transform);
             var sourceUnchanged=((TransitionTarget<Transform>)a.assigned.Custom.Targets[0]).Target==a.transform;

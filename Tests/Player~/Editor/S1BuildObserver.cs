@@ -4,7 +4,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 [BuildCallbackVersion(3)]
 public sealed class S1BuildObserver : IPostBuildPlayerScriptDLLs, IProcessSceneWithReport {
     public static int ProcessCount;
@@ -14,7 +14,7 @@ public sealed class S1BuildObserver : IPostBuildPlayerScriptDLLs, IProcessSceneW
         ProcessCount++;
         var root = new UnityEngine.GameObject("Build-only transition");
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
-        root.AddComponent<RiseOn.Transitions.TestFixtures.LinkerSceneHost>().Node = RiseOn.Transitions.TestFixtures.LinkerProbe.Node<RiseOn.Transitions.TestFixtures.LinkerTarget>("BuildOnly");
+        root.AddComponent<RiseOn.Transition.TestFixtures.LinkerSceneHost>().Node = RiseOn.Transition.TestFixtures.LinkerProbe.Node<RiseOn.Transition.TestFixtures.LinkerTarget>("BuildOnly");
     }
     public void OnPostBuildPlayerScriptDLLs(BuildReport report) {
         File.WriteAllLines(@"D:\Temp\transitions-1.1\logs\f-staged-inputs.tsv", report.GetFiles().Where(file => file.role.Contains("Managed")).Select(file => file.role + "\t" + file.path));

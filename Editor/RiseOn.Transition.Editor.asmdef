@@ -1,12 +1,12 @@
 {
-    "name": "RiseOn.Transitions.Editor",
-    "rootNamespace": "RiseOn.Transitions.Editor",
+    "name": "RiseOn.Transition.Editor",
+    "rootNamespace": "RiseOn.Transition.Editor",
     "references": [
-        "RiseOn.Transitions",
-        "RiseOn.Serializables",
-        "RiseOn.Utils",
-        "RiseOn.Utils.Editor",
-        "RiseOn.Utils.LitMotion",
+        "RiseOn.Transition",
+        "RiseOn.Serialization",
+        "RiseOn.Core",
+        "RiseOn.Core.Editor",
+        "RiseOn.Core.LitMotion",
         "LitMotion"
     ],
     "includePlatforms": [

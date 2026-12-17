@@ -1,9 +1,9 @@
 ﻿using NUnit.Framework;
-using RiseOn.Utils;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class IntegerOperationTests {
         [SetUp]

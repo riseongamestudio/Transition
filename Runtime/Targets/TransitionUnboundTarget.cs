@@ -4,11 +4,11 @@ using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The nodes of a target without its object: written on whichever object is passed to <see cref="Apply"/>, such as each element a page covers.<br/>
     /// <typeparamref name="T"/> is fixed in code, often an interface naming what the nodes reach.<br/>

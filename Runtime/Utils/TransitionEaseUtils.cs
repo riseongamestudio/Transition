@@ -1,8 +1,8 @@
 ﻿using LitMotion;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Creates an ease with a curve from hidden to rest, ready if the ease is changed to a custom curve.
     /// </summary>

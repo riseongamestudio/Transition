@@ -4,12 +4,12 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
+using RiseOn.Transition.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class AssetCatalogMemoryTests {
         [UnityTest] public IEnumerator RepeatedFixtureDoesNotRetainUnloadedTransitionAssets() {

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq.Expressions;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Changes the one rest value of a member and reapplies its current mix immediately.<br/>
     /// Once a transition has touched a member, change it for good through Set; a plain write is overwritten at the next write of the mix.<br/>

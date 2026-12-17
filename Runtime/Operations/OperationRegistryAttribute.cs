@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Marks an assembly whose operations are handed over by <see cref="Registry"/>, so they are found without scanning the assembly.<br/>
     /// The pack's source generator adds it to every assembly that references the pack.
