@@ -24,12 +24,12 @@
 - Odin Inspector installed in the project.
 - `com.riseon.serialization` 5.0.0.
 - `com.riseon.core` 8.0.0 and `com.riseon.core.litmotion` 4.0.0.
-- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.7.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
+- LitMotion 2.0.2, UniTask 2.5.11 and Mono.Cecil 1.11.6 as declared by `package.json`; Unity 6000.7 provides the UI module in the Editor.
 
 ## Installation
 
 <!-- riseon:self-install -->
-"com.riseon.transition": "2.0.0"
+"com.riseon.transition": "2.0.1"
 Install from `https://github.com/riseongamestudio/Transition.git` or copy the package folder into `Packages/com.riseon.transition` with `file:com.riseon.transition`; Unity resolves the declared dependencies.
 <!-- /riseon:self-install -->
 
