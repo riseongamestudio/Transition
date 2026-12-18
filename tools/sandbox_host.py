@@ -46,7 +46,7 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     (sandbox / "UserSettings/Search.settings").write_text('{"indexOnEditorStartup":false}')
     (sandbox / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1\n")
     (sandbox / "ProjectSettings/EditorSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!159 &1\nEditorSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 13\n  m_RefreshImportMode: 0\n  m_SerializationMode: 2\n")
-    defines = "ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3"
+    defines = "ODIN_INSPECTOR;ODIN_INSPECTOR_4;ODIN_INSPECTOR_4_0"
     (sandbox / "ProjectSettings/ProjectSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!129 &1\nPlayerSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 28\n  productName: TransitionsVerification\n  companyName: RiseOn\n  scriptingDefineSymbols:\n" + "".join(f"    {target}: {defines}\n" for target in ("Standalone", "Android", "iPhone")))
     shutil.copytree(plugins, sandbox / "Assets/Plugins")
     fixture_path = sandbox / "Assets/S3Fixtures"

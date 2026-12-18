@@ -1,25 +1,25 @@
 {
-    "name": "RiseOn.Transition.Editor",
-    "rootNamespace": "RiseOn.Transition.Editor",
-    "references": [
-        "RiseOn.Transition",
-        "RiseOn.Serialization",
-        "RiseOn.Core",
-        "RiseOn.Core.Editor",
-        "RiseOn.Core.LitMotion",
-        "LitMotion"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [
-        "ODIN_INSPECTOR"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.Transition.Editor",
+  "rootNamespace": "RiseOn.Transition.Editor",
+  "references": [
+    "RiseOn.Transition",
+    "RiseOn.Serialization",
+    "RiseOn.Core",
+    "RiseOn.Core.Editor",
+    "RiseOn.Core.LitMotion",
+    "LitMotion"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

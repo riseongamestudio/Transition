@@ -1,25 +1,25 @@
 {
-    "name": "RiseOn.Transition.Addressables.Editor",
-    "rootNamespace": "RiseOn.Transition.Addressables.Editor",
-    "references": [
-        "RiseOn.Transition.Editor",
-        "Unity.Addressables.Editor",
-        "Unity.ScriptableBuildPipeline.Editor",
-        "Unity.Addressables",
-        "RiseOn.Serialization"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "defineConstraints": [
-        "ODIN_INSPECTOR",
-        "TRANSITION_SUPPORT_ADDRESSABLES"
-    ],
-    "versionDefines": [
-        {
-            "name": "com.unity.addressables",
-            "expression": "4.2.0",
-            "define": "TRANSITION_SUPPORT_ADDRESSABLES"
-        }
-    ]
+  "name": "RiseOn.Transition.Addressables.Editor",
+  "rootNamespace": "RiseOn.Transition.Addressables.Editor",
+  "references": [
+    "RiseOn.Transition.Editor",
+    "Unity.Addressables.Editor",
+    "Unity.ScriptableBuildPipeline.Editor",
+    "Unity.Addressables",
+    "RiseOn.Serialization"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "TRANSITION_SUPPORT_ADDRESSABLES",
+    "ODIN_INSPECTOR_4"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.addressables",
+      "expression": "4.2.0",
+      "define": "TRANSITION_SUPPORT_ADDRESSABLES"
+    }
+  ]
 }

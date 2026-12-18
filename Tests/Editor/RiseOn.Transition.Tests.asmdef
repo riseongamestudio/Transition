@@ -1,39 +1,39 @@
 {
-    "name": "RiseOn.Transition.Tests",
-    "rootNamespace": "RiseOn.Transition.Tests",
-    "references": [
-        "RiseOn.Transition",
-        "LitMotion",
-        "RiseOn.Core.LitMotion",
-        "RiseOn.Core",
-        "RiseOn.Core.Editor",
-        "RiseOn.Transition.Editor",
-        "RiseOn.Transition.TestFixtures",
-        "RiseOn.Serialization",
-        "RiseOn.Transition.NoPackFixtures"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": true,
-    "precompiledReferences": [
-        "nunit.framework.dll",
-        "Mono.Cecil.dll",
-        "Sirenix.OdinInspector.Editor.dll",
-        "Sirenix.OdinInspector.Attributes.dll",
-        "Sirenix.Utilities.dll",
-        "Sirenix.Utilities.Editor.dll"
-    ],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "ODIN_INSPECTOR",
-        "UNITY_INCLUDE_TESTS"
-    ],
-    "optionalUnityReferences": [
-        "TestAssemblies"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.Transition.Tests",
+  "rootNamespace": "RiseOn.Transition.Tests",
+  "references": [
+    "RiseOn.Transition",
+    "LitMotion",
+    "RiseOn.Core.LitMotion",
+    "RiseOn.Core",
+    "RiseOn.Core.Editor",
+    "RiseOn.Transition.Editor",
+    "RiseOn.Transition.TestFixtures",
+    "RiseOn.Serialization",
+    "RiseOn.Transition.NoPackFixtures"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Mono.Cecil.dll",
+    "Sirenix.OdinInspector.Editor.dll",
+    "Sirenix.OdinInspector.Attributes.dll",
+    "Sirenix.Utilities.dll",
+    "Sirenix.Utilities.Editor.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "ODIN_INSPECTOR_4"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }
