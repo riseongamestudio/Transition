@@ -29,7 +29,7 @@
   "autoReferenced": false,
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS",
-    "ODIN_INSPECTOR_4"
+    "ODIN_INSPECTOR_4_1_4_1"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
