@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Threading;
 using System.Linq;
-using RiseOn.Transitions.Editor;
+using RiseOn.Transition.Editor;
 using LitMotion;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TargetValidationTests {
         [Serializable]
@@ -228,7 +228,7 @@ namespace RiseOn.Transitions.Tests {
     }
 }
 
-namespace RiseOn.Transitions.Tests.First {
+namespace RiseOn.Transition.Tests.First {
     public static class Container {
         public interface IValue {
             float Value { get; set; }
@@ -236,7 +236,7 @@ namespace RiseOn.Transitions.Tests.First {
     }
 }
 
-namespace RiseOn.Transitions.Tests.Second {
+namespace RiseOn.Transition.Tests.Second {
     public static class Container {
         public interface IValue {
             float Value { get; set; }
@@ -244,7 +244,7 @@ namespace RiseOn.Transitions.Tests.Second {
     }
 }
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class PickerCollisionHolder : ScriptableObject, First.IValue, Second.IValue, First.Container.IValue, Second.Container.IValue {
         public float Value { get; set; }
     }

@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
 using Sirenix.Utilities.Editor;
@@ -11,7 +11,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// What the Inspector does the same on every list of nodes: that of a target, a branch, or an unbound target.<br/>
     /// Adding one picks it in one list by name, as code completion does: a property writing a member worth writing, or a branch following a member to an object.<br/>

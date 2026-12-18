@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using RiseOn.Transitions.Editor;
-using RiseOn.Serializables;
+using RiseOn.Transition.Editor;
+using RiseOn.Serialization;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Build.DataBuilders;
@@ -18,7 +18,7 @@ using UnityEditor.UnityLinker;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace RiseOn.Transitions.Addressables.Editor {
+namespace RiseOn.Transition.Addressables.Editor {
     /// <summary>Observes SBP content scenes and follows Addressables' content-before-Player link contract.<br/>
     /// Content built after the Player is not kept by that Player, as for Addressables' own link.xml.</summary>
     [InitializeOnLoad]
@@ -36,7 +36,7 @@ namespace RiseOn.Transitions.Addressables.Editor {
         private static readonly Dictionary<IBuildParameters, BuildScope> scopes = new();
         private const string JournalDirectory = LinkerSceneCache.ContentJournalDirectory;
         private static string directory => UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink";
-        internal static string descriptor => directory + "/transitions.xml";
+        internal static string descriptor => directory + "/transition.xml";
         public int callbackOrder => int.MaxValue;
 
         private sealed class BuildScope {

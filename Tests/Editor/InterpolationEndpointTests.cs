@@ -3,7 +3,7 @@ using LitMotion;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class InterpolationEndpointTests {
         private static IEnumerable<TestCaseData> Endpoints() {

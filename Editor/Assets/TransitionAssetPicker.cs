@@ -2,14 +2,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     [InitializeOnLoad]
     internal static class TransitionAssetPicker {
         private static string[] assets;
@@ -23,7 +23,7 @@ namespace RiseOn.Transitions.Editor {
 
         internal static IEnumerable<SearchChoice<TransitionAsset>> Choices(Type supplied, bool singlesOnly, bool item = false) {
             yield return SearchChoice<TransitionAsset>.None("None");
-            assets ??= AssetFindUtils.Paths("t:TransitionAsset").ToArray();
+            assets ??= AssetFindUtility.Paths("t:TransitionAsset").ToArray();
             foreach (var asset in assets.Select(AssetDatabase.LoadAssetAtPath<TransitionAsset>).Where(asset => asset && Compatible(asset, supplied, singlesOnly, item)).OrderBy(asset => asset.name, StringComparer.Ordinal)) {
                 var path = AssetDatabase.GetAssetPath(asset);
                 var folder = path.StartsWith("Packages/", StringComparison.Ordinal) ? UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path)?.displayName ?? path.Split('/')[1] : Path.GetDirectoryName(path).Replace('\\', '/');

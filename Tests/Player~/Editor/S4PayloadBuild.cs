@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings.GroupSchemas;
@@ -51,14 +51,14 @@ public static class S4PayloadBuild {
             PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Standalone, Il2CppCompilerConfiguration.Release);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/S4Payloads.unity" }, target = BuildTarget.StandaloneWindows64, locationPathName = "Build/S4Payloads/Payloads.exe", options = BuildOptions.CleanBuildCache });
             if (report.summary.result is not BuildResult.Succeeded) throw new BuildFailedException("Payload build " + report.summary.result);
-            var xml = new XmlDocument(); xml.Load("Library/RiseOn.Transitions/link.xml");
-            if (xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.S4FixtureHost' and @preserve='nothing']") is null) throw new InvalidOperationException("Payload fixture used conservative full preservation");
+            var xml = new XmlDocument(); xml.Load("Library/RiseOn.Transition/link.xml");
+            if (xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.S4FixtureHost' and @preserve='nothing']") is null) throw new InvalidOperationException("Payload fixture used conservative full preservation");
             if (Environment.GetEnvironmentVariable("S4_PAYLOAD_MUTANT") is not "1") {
                 foreach (var name in new[] { "NestedPayload", "NestedLeaf", "ListPayload", "ArrayPayload", "GenericLeaf" }) {
                     if (xml.SelectSingleNode("/linker/assembly[@fullname='Reviewer.Dot[Payload]']/type[@fullname='ReviewerBracket." + name + "' and @preserve='all']") is null) throw new InvalidOperationException("Missing payload descriptor: " + name);
                 }
             }
-            if (Environment.GetEnvironmentVariable("S4_PAYLOAD_XML") is { } evidence) File.Copy("Library/RiseOn.Transitions/link.xml", evidence, true);
+            if (Environment.GetEnvironmentVariable("S4_PAYLOAD_XML") is { } evidence) File.Copy("Library/RiseOn.Transition/link.xml", evidence, true);
             Debug.Log("S4_PAYLOAD_BUILD_PASS narrow=true");
         } finally {
             for (var i = 0; i < schemas.Length; i++) schemas[i].IncludeInBuild = included[i];

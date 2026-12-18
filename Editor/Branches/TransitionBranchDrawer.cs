@@ -1,4 +1,4 @@
-﻿using RiseOn.Utils.Editor;
+﻿using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -6,7 +6,7 @@ using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a <see cref="TransitionBranch&lt;T, U&gt;"/> in place of Odin's reference header: a foldout titled with the path it follows, <typeparamref name="U"/> grayed out, and a + button adding a node on the object it reaches, as a target's row adds one; the path is picked when the branch is added, so it has no field of its own.<br/>
     /// The nodes follow as <see cref="SectionRows"/>.<br/>
@@ -31,7 +31,7 @@ namespace RiseOn.Transitions.Editor {
             DrawHeader(this, new GUIContent(string.IsNullOrEmpty(path) ? "None" : MemberAccess.GetDisplayName(path, typeof(T)), MemberAccess.GetFullName(path ?? string.Empty, typeof(T))), error is not null);
 
             if (SirenixEditorGUI.BeginFadeGroup(this, Property.State.Expanded)) {
-                if (error is not null) HelpBoxUtils.Draw(error, MessageType.Error);
+                if (error is not null) HelpBoxUtility.Draw(error, MessageType.Error);
 
                 var nodes = Property.Children[nameof(TransitionBranch<T, U>.nodes)].Children[0];
                 list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(Property) ? null : (from, to) => Move(this, from, to), TransitionAssetEditing.IsReadOnly(Property) ? null : (index) => Remove(this, index), marksFirstRow: true);

@@ -1,8 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Tests")]
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Addressables.Editor")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Addressables.Editor")]
 
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Addressables.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Addressables.Tests")]
 
-namespace RiseOn.Transitions.Editor { }
+namespace RiseOn.Transition.Editor { }

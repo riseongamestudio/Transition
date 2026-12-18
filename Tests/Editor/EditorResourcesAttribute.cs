@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     // UnityTest can stop an iterator on an unexpected Editor log without advancing
     // its finally blocks. The test action owns these resources independently.
     [AttributeUsage(AttributeTargets.Class, Inherited = true)]

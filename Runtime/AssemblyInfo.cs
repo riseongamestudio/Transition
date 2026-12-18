@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Editor")]
-[assembly: InternalsVisibleTo("RiseOn.Transitions.Tests")]
-[assembly: InternalsVisibleTo("RiseOn.Transitions.TestFixtures")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Editor")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Transition.TestFixtures")]
 
-namespace RiseOn.Transitions { }
+namespace RiseOn.Transition { }

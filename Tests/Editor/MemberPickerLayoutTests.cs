@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     // Run with a graphics device on the hidden desktop: these checks use the real popup and panel.
     [EditorResources]
     public sealed class MemberPickerLayoutTests {

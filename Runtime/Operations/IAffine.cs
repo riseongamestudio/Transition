@@ -1,4 +1,4 @@
-﻿namespace RiseOn.Transitions {
+﻿namespace RiseOn.Transition {
     /// <summary>
     /// The independent channels of a value under the map x -> alpha * x + beta, up to four.<br/>
     /// Read and delta are doubles; Color and Color32 use normalized 0..1 units.<br/>

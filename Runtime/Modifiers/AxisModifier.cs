@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Runs a number modifier on one axis of a struct, such as <c>y</c> of a <see cref="Vector2"/>, leaving the other axes as they are; the axes come from <see cref="ValueAxes"/>.
     /// </summary>
@@ -13,7 +13,7 @@ namespace RiseOn.Transitions {
         [SerializeField, ValueDropdown(nameof(ListAxes))]
         private string axis;
 
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionModifier<T, float> modifier;
 
         [NonSerialized] private bool isReported;

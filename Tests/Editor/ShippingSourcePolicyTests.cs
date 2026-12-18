@@ -6,14 +6,14 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ShippingSourcePolicyTests {
         [Test]
         public void EveryShippedSourceUsesTypedPublicOrExplicitGameFeatureAccess() {
-            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(RiseOn.Transitions.Transition).Assembly);
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(RiseOn.Transition.Transition).Assembly);
             Assert.That(package, Is.Not.Null);
-            var root = Environment.GetEnvironmentVariable("RISEON_SOURCE_AUDIT_TRANSITIONS") ?? package.resolvedPath;
+            var root = Environment.GetEnvironmentVariable("RISEON_SOURCE_AUDIT_TRANSITION") ?? package.resolvedPath;
             foreach (var part in new[] { "Runtime", "Editor" }) {
                 var installed = Path.Combine(package.resolvedPath, part);
                 var checkout = Path.Combine(root, part);
@@ -26,10 +26,10 @@ namespace RiseOn.Transitions.Tests {
             Directory.CreateDirectory(directory);
             var source = Path.Combine(package.resolvedPath, "Tests", "Editor", "SourceAudit~", "SourceAudit.cs");
             Assert.That(File.Exists(source), Is.True, "Install the whole package, including shipped tool sources.");
-            var data = Path.Combine(EditorApplication.applicationContentsPath, "NetCoreRuntime");
-            var dotnet = Path.Combine(data, "dotnet.exe");
-            var framework = Directory.GetDirectories(Path.Combine(data, "shared", "Microsoft.NETCore.App")).OrderBy(value => value, StringComparer.Ordinal).Last();
-            var roslyn = Path.Combine(EditorApplication.applicationContentsPath, "DotNetSdkRoslyn");
+            var scripting = RiseOn.Core.Editor.UnityScriptingTools.Resolve();
+            var dotnet = scripting.Dotnet;
+            var framework = scripting.Framework;
+            var roslyn = scripting.Compiler;
             var references = Directory.GetFiles(framework, "*.dll").Where(path =>
                 Path.GetFileName(path).StartsWith("System.", StringComparison.Ordinal) && !Path.GetFileName(path).Contains(".Native")
                 || Path.GetFileName(path) is "mscorlib.dll" or "netstandard.dll" or "Microsoft.CSharp.dll")

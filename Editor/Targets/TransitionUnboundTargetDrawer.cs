@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -13,7 +13,7 @@ using UnityEditorInternal;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a <see cref="TransitionUnboundTarget&lt;T&gt;"/> as <see cref="TransitionDrawer"/> draws a transition, a <see cref="Section"/> that folds: the field's name on the bar, then over the value column the object to preview it on and the preview slider, the + button at its end, then its nodes as <see cref="SectionRows"/>.<br/>
     /// The preview object takes a <typeparamref name="T"/> or what holds one, as a target's object does; it is kept by <see cref="UnboundPreview"/>, never saved.<br/>
@@ -46,7 +46,7 @@ namespace RiseOn.Transitions.Editor {
             OpenPendingWindow(this);
             var items = Property.Children[nameof(TransitionUnboundTarget<T>.nodes)].Children[0];
             if (Property.Parent?.ValueEntry.WeakSmartValue is TransitionPriorityItem) {
-                Property.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
+                Property.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
                 DrawNodes(this, items);
                 return;
             }

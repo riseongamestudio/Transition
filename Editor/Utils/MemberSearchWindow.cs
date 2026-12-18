@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor.SearchWindow;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Flat member choices using the Utils window, with member names kept out of folder-path parsing.
     /// </summary>

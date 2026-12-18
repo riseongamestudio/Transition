@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Reflection;
-using RiseOn.Utils;
+using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// How far a UI element moves away in a direction, for an <c>anchoredPosition</c> offset: <c>Addition ← Tween (Offset → 0)</c> slides it in.<br/>
     /// Distances are measured on the rects of the target and its parent, so the target must sit on a <see cref="RectTransform"/>.

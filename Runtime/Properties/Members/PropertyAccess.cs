@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Reflection;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Reads and writes one property of one Unity object through delegates bound to it once, so each call costs a plain call with no allocation.<br/>
     /// The delegates hold the object, which is fine for a Unity object: it goes when it is destroyed, whoever holds it.

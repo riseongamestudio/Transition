@@ -2,13 +2,13 @@
 using System.Threading;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Utils;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MixPrecisionTests {
         private sealed class Model {

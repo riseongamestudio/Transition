@@ -3,7 +3,7 @@ using System.Reflection;
 using LitMotion;
 using UnityEngine;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     public sealed class LinkerTarget {
         public float Closed { get; set; }
         public float BuildOnly { get; set; }

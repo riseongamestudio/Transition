@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Serializables;
-using RiseOn.Utils.Editor;
+using RiseOn.Serialization;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     [CustomEditor(typeof(TransitionAsset), true), CanEditMultipleObjects]
     internal sealed class TransitionAssetEditor : UnityEditor.Editor {
         internal PropertyTree tree;
@@ -23,8 +23,8 @@ namespace RiseOn.Transitions.Editor {
             var locked = targets.Any(TransitionAssetEditing.IsPackage);
             var enabled = GUI.enabled;
             GUI.enabled = true;
-            if (asset.Error is { } error && HelpBoxUtils.Draw(error, MessageType.Error, locked ? null : new GUIContent("Choose target type"))) OpenType(this, GUILayoutUtility.GetLastRect());
-            if (locked && HelpBoxUtils.Draw("Package asset, read-only", MessageType.Info, new GUIContent("Duplicate to Assets"))) DuplicateSelected(this);
+            if (asset.Error is { } error && HelpBoxUtility.Draw(error, MessageType.Error, locked ? null : new GUIContent("Choose target type"))) OpenType(this, GUILayoutUtility.GetLastRect());
+            if (locked && HelpBoxUtility.Draw("Package asset, read-only", MessageType.Info, new GUIContent("Duplicate to Assets"))) DuplicateSelected(this);
             tree.BeginDraw(true);
             try {
                 var row = InspectorRects.Whole(EditorGUILayout.GetControlRect());
@@ -37,7 +37,7 @@ namespace RiseOn.Transitions.Editor {
                 if (EditorGUI.DropdownButton(field, new GUIContent(mixedType ? "—" : asset.TargetType?.Name ?? "None", asset.targetType.ToString()), FocusType.Keyboard, EditorStyles.popup)) OpenType(this, field);
                 GUI.enabled = true;
                 if (uses is not null) {
-                    if (uses.Length is 0) HelpBoxUtils.Draw("No uses found.", MessageType.Info);
+                    if (uses.Length is 0) HelpBoxUtility.Draw("No uses found.", MessageType.Info);
                     else foreach (var use in uses) use.Draw();
                 }
                 GUI.enabled = !locked;

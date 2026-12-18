@@ -1,6 +1,6 @@
 {
-    "name": "RiseOn.Transitions.NoPackFixtures",
-    "rootNamespace": "RiseOn.Transitions.NoPackFixtures",
+    "name": "RiseOn.Transition.NoPackFixtures",
+    "rootNamespace": "RiseOn.Transition.NoPackFixtures",
     "references": [],
     "includePlatforms": [
         "Editor"

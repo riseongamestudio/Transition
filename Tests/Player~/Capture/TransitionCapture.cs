@@ -3,17 +3,17 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using LitMotion;
-using RiseOn.Transitions.Editor;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     /// <summary>Manual evidence driver, run only on hiddendesk.<br/>Uses public Unity and RenderDoc APIs, without reflecting over Unity internals.</summary>
     public sealed class TransitionCapture : EditorWindow {
         private static string Directory => Environment.GetEnvironmentVariable("TRANSITIONS_CAPTURE_DIR") ?? Path.GetFullPath("Temp/TransitionCaptures");
@@ -78,9 +78,9 @@ namespace RiseOn.Transitions.Tests {
         public static void Run() {
             System.IO.Directory.CreateDirectory(Directory);
             TransitionGpuCapture.Initialize();
-            AssetDatabase.DeleteAsset("Packages/com.riseon.transitions/Tests/Editor/CapturePackage.asset");
-            AssetDatabase.DeleteAsset("Assets/Transitions/CaptureSingle.asset");
-            AssetDatabase.DeleteAsset("Assets/Transitions/CapturePriority.asset");
+            AssetDatabase.DeleteAsset("Packages/com.riseon.transition/Tests/Editor/CapturePackage.asset");
+            AssetDatabase.DeleteAsset("Assets/Transition/CaptureSingle.asset");
+            AssetDatabase.DeleteAsset("Assets/Transition/CapturePriority.asset");
             theme = EditorGUIUtility.isProSkin ? "dark" : "light";
             File.AppendAllText(Directory + "/measurements.txt", $"Unity={Application.unityVersion} theme={theme} pointsToPixels={EditorGUIUtility.pixelsPerPoint}\r\n");
             single = ScriptableObject.CreateInstance<TransitionSingle>(); single.name = "Page Show";
@@ -89,9 +89,9 @@ namespace RiseOn.Transitions.Tests {
             priority.Priority.Items.Add(TransitionPriorityItem.FromAsset(single));
             priority.Priority.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<AssetTarget>().Add(target => target.Value, new AdditionModifier<object, float>(new ConstantSource<float>(8), Ease.Linear))));
             package = Object.Instantiate(single); package.name = "Package Page Show";
-            AssetDatabase.CreateAsset(package, "Packages/com.riseon.transitions/Tests/Editor/CapturePackage.asset");
-            if (!AssetDatabase.IsValidFolder("Assets/Transitions")) AssetDatabase.CreateFolder("Assets", "Transitions");
-            AssetDatabase.CreateAsset(single, "Assets/Transitions/CaptureSingle.asset"); AssetDatabase.CreateAsset(priority, "Assets/Transitions/CapturePriority.asset");
+            AssetDatabase.CreateAsset(package, "Packages/com.riseon.transition/Tests/Editor/CapturePackage.asset");
+            if (!AssetDatabase.IsValidFolder("Assets/Transition")) AssetDatabase.CreateFolder("Assets", "Transition");
+            AssetDatabase.CreateAsset(single, "Assets/Transition/CaptureSingle.asset"); AssetDatabase.CreateAsset(priority, "Assets/Transition/CapturePriority.asset");
             owner = new GameObject("Page"); var target = owner.AddComponent<AssetTarget>(); var host = owner.AddComponent<AssetUseHost>();
             host.assigned.Asset = single; host.assigned.Target = target; host.supplied.Asset = priority;
             host.assigned.Custom.Add(target).Add(value => value.Value, new AdditionModifier<object, float>(new ConstantSource<float>(6), Ease.Linear));
@@ -125,14 +125,14 @@ namespace RiseOn.Transitions.Tests {
                         case 6: Capture("forms-custom-340", () => { open = rect => TransitionAssetPicker.Type(rect, typeof(AssetTarget), _ => { }); window.Repaint(); }); break;
                         case 7: Capture("picker-type", () => { ClosePickers(); open = rect => TransitionAssetPicker.Open(rect, typeof(AssetTarget), true, _ => { }); window.Repaint(); }); break;
                         case 8: Capture("picker-single", () => { ClosePickers(); open = rect => TransitionAssetPicker.Open(rect, typeof(AssetTarget), false, _ => { }); window.Repaint(); }); break;
-                        case 9: Capture("picker-supplied", () => { ClosePickers(); open = rect => RiseOn.Utils.Editor.SearchWindow.ChoiceSearchWindow.Open(rect, "Target", TransitionAssetPicker.Targets(owner, typeof(AssetTarget)), (Object _) => { }); window.Repaint(); }); break;
+                        case 9: Capture("picker-supplied", () => { ClosePickers(); open = rect => RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow.Open(rect, "Target", TransitionAssetPicker.Targets(owner, typeof(AssetTarget)), (Object _) => { }); window.Repaint(); }); break;
                         case 10: Capture("picker-target", () => { ClosePickers(); Show(owner.GetComponent<AssetUseHost>()); }); break;
                         case 11:
-                            open = anchorRect => ChoiceSearchWindow.Open(new Rect(152, 0, 120, 22), "", Enum.GetValues(typeof(TransitionSource)).Cast<TransitionSource>().Select(value => new SearchChoice<TransitionSource>(ChoiceFieldUtils.NameOf(value), value)), (TransitionSource _) => { }, selected: TransitionSource.Custom, search: false);
+                            open = anchorRect => ChoiceSearchWindow.Open(new Rect(152, 0, 120, 22), "", Enum.GetValues(typeof(TransitionSource)).Cast<TransitionSource>().Select(value => new SearchChoice<TransitionSource>(ChoiceFieldUtility.NameOf(value), value)), (TransitionSource _) => { }, selected: TransitionSource.Custom, search: false);
                             break;
                         case 12: Capture("picker-source", () => { ClosePickers(); Show(priority); }); break;
                         case 13:
-                            open = anchorRect => ChoiceSearchWindow.Open(new Rect(20, 44, 66, 22), "", Enum.GetValues(typeof(TransitionItemSource)).Cast<TransitionItemSource>().Select(value => new SearchChoice<TransitionItemSource>(ChoiceFieldUtils.NameOf(value), value)), (TransitionItemSource _) => { }, selected: TransitionItemSource.Asset, search: false);
+                            open = anchorRect => ChoiceSearchWindow.Open(new Rect(20, 44, 66, 22), "", Enum.GetValues(typeof(TransitionItemSource)).Cast<TransitionItemSource>().Select(value => new SearchChoice<TransitionItemSource>(ChoiceFieldUtility.NameOf(value), value)), (TransitionItemSource _) => { }, selected: TransitionItemSource.Asset, search: false);
                             break;
                         case 14: Capture("picker-item-kind", () => { ClosePickers(); open = rect => NodeUtils.ShowAdd(rect, typeof(AssetTarget), true, _ => { }); window.Repaint(); }); break;
                         case 15: Capture("picker-member", () => { ClosePickers(); Show(priority); window.position = new Rect(40, 80, 700, 640); }); break;
@@ -174,7 +174,7 @@ namespace RiseOn.Transitions.Tests {
                     try {
                         EditorApplication.update -= Tick; ClosePickers(); if (window) window.Close();
                         if (inspector) DestroyImmediate(inspector); tree?.Dispose(); if (owner) DestroyImmediate(owner);
-                        AssetDatabase.DeleteAsset("Packages/com.riseon.transitions/Tests/Editor/CapturePackage.asset"); AssetDatabase.DeleteAsset("Assets/Transitions/CaptureSingle.asset"); AssetDatabase.DeleteAsset("Assets/Transitions/CapturePriority.asset");
+                        AssetDatabase.DeleteAsset("Packages/com.riseon.transition/Tests/Editor/CapturePackage.asset"); AssetDatabase.DeleteAsset("Assets/Transition/CaptureSingle.asset"); AssetDatabase.DeleteAsset("Assets/Transition/CapturePriority.asset");
                         AssetDatabase.SaveAssets();
                         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                     } finally {
@@ -194,7 +194,7 @@ namespace RiseOn.Transitions.Tests {
             if (inspector is TransitionAssetEditor assetEditor) {
                 var root = ((TransitionAssetEditor)assetEditor).tree.GetPropertyAtPath(inspector.target is TransitionSingle ? nameof(TransitionSingle.transition) : nameof(TransitionPriorityList.priority));
                 // Change expansion only at Layout so Repaint uses the same control graph.
-                if (Event.current.type is EventType.Layout) RiseOn.Utils.Editor.Section.SetExpandedRecursively(root, true);
+                if (Event.current.type is EventType.Layout) RiseOn.Core.Editor.Section.SetExpandedRecursively(root, true);
                 inspector.OnInspectorGUI();
             } else { tree?.Draw(false); }
             if (Event.current.type is EventType.Repaint) {

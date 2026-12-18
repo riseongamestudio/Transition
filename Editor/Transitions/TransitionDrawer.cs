@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -13,9 +13,9 @@ using UnityEditorInternal;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
-    /// Draws a <see cref="Transition"/> as a <see cref="Section"/> that folds: the field's name on the bar over the label column, a preview slider over the value column and the + button at its end, then its targets as <see cref="SectionRows"/> whose rows meet the border.<br/>
+    /// Draws a <see cref="Transition"/> as a folding <see cref="Section"/> with its lifecycle Link and a separate Targets list. The Targets bar holds the preview slider and + button; its <see cref="SectionRows"/> meet the border.<br/>
     /// Its context menu, Odin's, saves or applies a preset.<br/>
     /// The slider shows only while a target has an object, and acts only while held: pressing it saves every member the transition writes, dragging applies <c>t</c>, and letting go sets every saved member back, as <see cref="TransitionPreview"/> does.<br/>
     /// Nothing is recorded for Undo.<br/>
@@ -43,6 +43,8 @@ namespace RiseOn.Transitions.Editor {
 
         protected override void Initialize() {
             Section.Restore(Property, Property.State.Expanded);
+            var targets = Property.Children[nameof(Transition.targets)].Children[0];
+            Section.Restore(targets, targets.State.Expanded);
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
@@ -50,28 +52,35 @@ namespace RiseOn.Transitions.Editor {
             var eventType = Event.current.type;
             var items = Property.Children[nameof(Transition.targets)].Children[0];
             if (Property.Parent?.ValueEntry.WeakSmartValue is AssignedTransition) {
-                Property.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
-                Property.Context.GetGlobal<Action<EventType, Rect>>("Transitions.Drop", (Action<EventType, Rect>)null).Value = (kind, rect) => HandleDrop(this, kind, rect);
+                Property.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
+                Property.Context.GetGlobal<Action<EventType, Rect>>("Transition.Drop", (Action<EventType, Rect>)null).Value = (kind, rect) => HandleDrop(this, kind, rect);
                 DrawTargets(this, items);
                 if (eventType is EventType.Repaint) headerRect = GUILayoutUtility.GetLastRect();
                 return;
             }
 
 
-            // The bar's slider and + first, then the targets in the section's fade.
-            using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: 1, padded: false, barValue: true)) {
-                DrawPreview(this, section.BarValue, CanPreview(this));
-                if (section.Button(0, SdfIconType.Plus, "Add a target")) ShowAdd(this, section.ButtonRect(0));
+            // The lifecycle setting belongs to the transition, outside its target-only list.
+            var targetBox = default(Rect);
+            var targetsVisible = false;
+            using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip)) {
                 if (section.Open) {
                     TransitionLinkUtils.Draw(Property, nameof(Transition.link));
-                    DrawTargets(this, items);
-                }
+                    using (var targets = Section.Foldout(items, "Targets", buttons: 1, padded: false, barValue: true, showArrow: items.Children.Count > 0)) {
+                        DrawPreview(this, targets.BarValue, CanPreview(this));
+                        if (targets.Button(0, SdfIconType.Plus, "Add a target")) ShowAdd(this, targets.ButtonRect(0));
+                        if (targets.Open) DrawTargets(this, items);
+                    }
+                    targetBox = GUILayoutUtility.GetLastRect();
+                    targetsVisible = true;
+                } else if (isPreviewing) EndPreview();
             }
 
             var box = GUILayoutUtility.GetLastRect();
             if (eventType is EventType.Repaint) headerRect = InspectorRects.Draw(new Rect(box.x, box.y, box.width, Section.Height));
 
-            HandleDrop(this, eventType, box);
+            // A folded transition still accepts drops on its header; an open one accepts them only in Targets.
+            HandleDrop(this, eventType, targetsVisible ? targetBox : box);
 
             static void DrawTargets(TransitionDrawer @this, InspectorProperty items) {
                 @this.list.Draw(items.Children.Count, i => items.Children[i].Draw(GUIContent.none), "Drop objects here, or press + to add a target.", (from, to) => Move(@this, from, to), (index) => Remove(@this, index), marksFirstRow: true);
@@ -268,6 +277,7 @@ namespace RiseOn.Transitions.Editor {
 
             @this.ValueEntry.Values.ForceMarkDirty();
             @this.Property.State.Expanded = true;
+            @this.Property.Children[nameof(Transition.targets)].Children[0].State.Expanded = true;
         }
         internal static void Apply(TransitionDrawer @this, TransitionPreset preset) {
             var roles = PresetUtils.Copy(preset.transition);

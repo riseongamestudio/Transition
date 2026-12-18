@@ -9,8 +9,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+#if UNITY_6000_7_OR_NEWER
+using ObjectId = UnityEngine.EntityId;
+#else
+using ObjectId = System.Int32;
+#endif
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Lets Unity load build inputs, including merged prefab overrides, without changing the open scenes.</summary>
     [InitializeOnLoad, BuildCallbackVersion(9)]
     internal sealed class LinkerAssets : BuildPlayerProcessor, IPreprocessBuildWithReport, IProcessSceneWithReport {
@@ -168,12 +173,17 @@ namespace RiseOn.Transitions.Editor {
 
         private static void ReadObjects(IEnumerable<Object> roots, string path, HashSet<MemberInfo> members, HashSet<string> warned) {
             var pending = new Queue<(Object Object, bool Payload)>();
-            var visited = new Dictionary<int, bool>();
+            var visited = new Dictionary<ObjectId, bool>();
             foreach (var root in roots) Enqueue(root, pending);
             while (pending.TryDequeue(out var item)) {
                 var host = item.Object;
-                if (visited.TryGetValue(host.GetInstanceID(), out var payload) && (payload || !item.Payload)) continue;
-                visited[host.GetInstanceID()] = item.Payload;
+#if UNITY_6000_7_OR_NEWER
+                var id = host.GetEntityId();
+#else
+                var id = host.GetInstanceID();
+#endif
+                if (visited.TryGetValue(id, out var payload) && (payload || !item.Payload)) continue;
+                visited[id] = item.Payload;
                 if (host is GameObject gameObject) {
                     foreach (var component in gameObject.GetComponents<Component>()) Enqueue(component, pending);
                     foreach (Transform child in gameObject.transform) Enqueue(child.gameObject, pending);
@@ -196,7 +206,7 @@ namespace RiseOn.Transitions.Editor {
                 var references = new List<Object>();
                 var enter = true;
                 while (property.Next(enter)) {
-                    enter = true;
+                    enter = PlayerGraph.EnterChildren(property);
                     if (property.propertyType is SerializedPropertyType.ObjectReference) {
                         if (!PlayerGraph.IsReference(property)) continue;
                         references.Add(property.objectReferenceValue);
@@ -219,7 +229,7 @@ namespace RiseOn.Transitions.Editor {
                         payloads.Add(type.GetTypeInfo());
                     }
                     if (node is IUntypedTarget) {
-                        var bound = property.FindPropertyRelative(nameof(TransitionTarget<UnityEngine.Object>.target))?.FindPropertyRelative(nameof(RiseOn.Serializables.SerObject<UnityEngine.Object>.value));
+                        var bound = property.FindPropertyRelative(nameof(TransitionTarget<UnityEngine.Object>.target))?.FindPropertyRelative(nameof(RiseOn.Serialization.SerObject<UnityEngine.Object>.value));
                         if (bound is not null) Enqueue(bound.objectReferenceValue, pending, true);
                     }
                     if (!type.IsGenericType) continue;

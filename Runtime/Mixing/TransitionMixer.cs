@@ -9,7 +9,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The rest value and simultaneous contributions of each member, grouped by object.<br/>
     /// A member has one rest value, the value captured when a transition first touches it, including Apply(1), however many transitions write it, kept while its object lives; the access is kept with it, so one transition written on many objects binds each once.<br/>

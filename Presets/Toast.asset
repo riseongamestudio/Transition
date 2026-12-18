@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7526707c2863a7142ba87281e75f7530, type: 3}
   m_Name: Toast
-  m_EditorClassIdentifier: RiseOn.Transitions.Editor::RiseOn.Transitions.Editor.TransitionPreset
+  m_EditorClassIdentifier: RiseOn.Transition.Editor::RiseOn.Transition.Editor.TransitionPreset
   transition:
     targets:
       items:
@@ -23,7 +23,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 4316843818643620199
-      type: {class: 'TransitionTarget`1[[UnityEngine.CanvasGroup, UnityEngine.UIModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionTarget`1[[UnityEngine.CanvasGroup, UnityEngine.UIModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         label: Body Group
         target:
@@ -33,13 +33,13 @@ MonoBehaviour:
           - value:
               rid: 4316843818643620200
     - rid: 4316843818643620200
-      type: {class: 'TransitionProperty`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionProperty`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         member: alpha
         modifier:
           rid: 4316843818643620201
     - rid: 4316843818643620201
-      type: {class: 'MultiplicationModifier`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'MultiplicationModifier`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           rid: 4316843818643620203
@@ -71,11 +71,11 @@ MonoBehaviour:
             m_PostInfinity: 2
             m_RotationOrder: 4
     - rid: 4316843818643620203
-      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         value: 0
     - rid: 4316843818643620205
-      type: {class: 'TransitionTarget`1[[UnityEngine.RectTransform, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionTarget`1[[UnityEngine.RectTransform, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         label: Body
         target:
@@ -85,13 +85,13 @@ MonoBehaviour:
           - value:
               rid: 4316843818643620206
     - rid: 4316843818643620206
-      type: {class: 'TransitionProperty`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionProperty`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         member: anchoredPosition
         modifier:
           rid: 4316843818643620207
     - rid: 4316843818643620207
-      type: {class: 'AdditionModifier`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'AdditionModifier`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           rid: 4316843818643620209
@@ -123,7 +123,7 @@ MonoBehaviour:
             m_PostInfinity: 2
             m_RotationOrder: 4
     - rid: 4316843818643620209
-      type: {class: OffsetSource, ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: OffsetSource, ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           direction: 2

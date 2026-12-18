@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Linq;
 using System.Linq.Expressions;
 using LitMotion;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEngine;
 
 internal interface IPlayerContract {
@@ -67,7 +67,7 @@ internal static class MemberPlayerProbe {
             var transition = new TransitionUnboundTarget<PlayerPathCollision>();
             TransitionBranch<PlayerPathCollision, PlayerPathLeaf> branch;
             if (explicitMember) {
-                var member = RiseOn.Transitions.TestFixtures.LinkerProbe.ResolveMember<PlayerPathCollision>(nameof(IPlayerPathContract) + "%2E" + nameof(IPlayerPathContract.Child), true);
+                var member = RiseOn.Transition.TestFixtures.LinkerProbe.ResolveMember<PlayerPathCollision>(nameof(IPlayerPathContract) + "%2E" + nameof(IPlayerPathContract.Child), true);
                 var parameter = Expression.Parameter(typeof(PlayerPathCollision), "target");
                 branch = transition.Branch(Expression.Lambda<Func<PlayerPathCollision, PlayerPathLeaf>>(Expression.MakeMemberAccess(parameter, member), parameter));
             } else {
@@ -92,7 +92,7 @@ internal static class MemberPlayerProbe {
         }
 
         static void Check<T>(T target, string name, float rest) where T : class {
-            var found = RiseOn.Transitions.TestFixtures.LinkerProbe.ResolveMember<T>(name);
+            var found = RiseOn.Transition.TestFixtures.LinkerProbe.ResolveMember<T>(name);
             var members = found is null ? Array.Empty<MemberInfo>() : new[] { found };
             if (members.Length is not 1) throw new InvalidOperationException($"Missing member {typeof(T)}.{name}");
 

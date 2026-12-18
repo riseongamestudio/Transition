@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The pack's operations on Vector2Ints, multiplied per component; interpolation rounds to the nearest.
     /// </summary>

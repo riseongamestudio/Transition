@@ -1,5 +1,5 @@
 ﻿using System;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 
 namespace ReviewerGeneric {

@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Serializables;
-using RiseOn.Utils.Editor;
+using RiseOn.Serialization;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal sealed class TransitionPriorityDrawer : OdinValueDrawer<TransitionPriority> {
         private readonly SectionRows rows = new();
         private int selected = -1;
@@ -27,9 +27,9 @@ namespace RiseOn.Transitions.Editor {
             Action<int, int> move = (from, to) => Move(this, from, to);
             Action<int> remove = index => Remove(this, index);
             var count = Math.Min(properties.Count, Priorities(this).Min(value => value.items.Count));
-            if (Priorities(this).Select(value => value.items.Count).Distinct().Skip(1).Any()) HelpBoxUtils.Draw("Selected lists have different counts. Shared rows edit every list; + appends to each list.", MessageType.Info);
+            if (Priorities(this).Select(value => value.items.Count).Distinct().Skip(1).Any()) HelpBoxUtility.Draw("Selected lists have different counts. Shared rows edit every list; + appends to each list.", MessageType.Info);
             if (Property.Parent?.ValueEntry.WeakSmartValue is ITransitionField) {
-                Property.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value = _ => AddItem(this);
+                Property.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value = _ => AddItem(this);
                 rows.Draw(count, index => DrawItem(this, priority, locked, wasEnabled, index), "Nothing animates. Press + to add a rule.", move, remove, marksFirstRow: true, isSelected: i => i == selected, select: (i, _) => selected = i);
                 return;
             }
@@ -63,7 +63,7 @@ namespace RiseOn.Transitions.Editor {
 
             static void DrawItem(TransitionPriorityDrawer drawer, TransitionPriority priority, bool locked, bool wasEnabled, int index) {
                 var item = priority.items[index];
-                if (item is null) { HelpBoxUtils.Draw("Missing priority item.", MessageType.Error); return; }
+                if (item is null) { HelpBoxUtility.Draw("Missing priority item.", MessageType.Error); return; }
                 var property = drawer.Property.Children[nameof(TransitionPriority.items)].Children[index];
                 var warning = TransitionAssetEditing.ItemWarning(priority, index, Accepted(drawer.Property));
                 var row = InspectorRects.Whole(SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect()));
@@ -72,8 +72,8 @@ namespace RiseOn.Transitions.Editor {
                     if (Section.IconButton(InspectorRects.Draw(icon), SdfIconType.ExclamationTriangle, warning)) drawer.expandedWarning = drawer.expandedWarning == index ? -1 : index;
                     row.xMax = icon.xMin - 2;
                 }
-                if (drawer.expandedWarning == index && warning is not null) HelpBoxUtils.Draw(warning, MessageType.Warning);
-                var add = item.source is TransitionItemSource.Inline ? property.Children[nameof(TransitionPriorityItem.transition)]?.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value : null;
+                if (drawer.expandedWarning == index && warning is not null) HelpBoxUtility.Draw(warning, MessageType.Warning);
+                var add = item.source is TransitionItemSource.Inline ? property.Children[nameof(TransitionPriorityItem.transition)]?.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value : null;
                 if (!locked && property.State.Expanded && add is not null) {
                     var button = new Rect(row.xMax - Section.ButtonWidth, row.y, Section.ButtonWidth, row.height);
                     var hit = InspectorRects.Draw(button);
@@ -83,7 +83,7 @@ namespace RiseOn.Transitions.Editor {
                 var source = new Rect(row.x, row.y, 66, row.height);
                 var mixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = Priorities(drawer).Select(value => value.items[index]?.source).Distinct().Skip(1).Any();
-                ChoiceFieldUtils.Enum(InspectorRects.Draw(source), item.source, picked => ChangeItem(drawer, index, "Change Priority Source", value => value.source = (TransitionItemSource)picked));
+                ChoiceFieldUtility.Enum(InspectorRects.Draw(source), item.source, picked => ChangeItem(drawer, index, "Change Priority Source", value => value.source = (TransitionItemSource)picked));
                 EditorGUI.showMixedValue = mixed;
                 row.xMin = source.xMax + 4;
                 if (Priorities(drawer).Select(value => value.items[index]?.source).Distinct().Skip(1).Any()) { GUI.Label(InspectorRects.Draw(row), "—", EditorStyles.label); return; }
@@ -130,7 +130,12 @@ namespace RiseOn.Transitions.Editor {
             using var serialized = new SerializedObject(owner);
             var path = InspectorUtilities.ConvertToUnityPropertyPath(property.Path);
             var reference = serialized.FindProperty(path);
-            return reference is not null && reference.propertyType is SerializedPropertyType.ObjectReference && !reference.objectReferenceValue && reference.objectReferenceInstanceIDValue is not 0;
+            if (reference is null || reference.propertyType is not SerializedPropertyType.ObjectReference || reference.objectReferenceValue) return false;
+#if UNITY_6000_7_OR_NEWER
+            return UnityEngine.EntityId.ToULong(reference.objectReferenceEntityIdValue) != 0UL;
+#else
+            return reference.objectReferenceInstanceIDValue is not 0;
+#endif
         }
 
         private static System.Collections.Generic.IEnumerable<TransitionPriority> Priorities(TransitionPriorityDrawer drawer) => Enumerable.Range(0, drawer.ValueEntry.ValueCount).Select(index => drawer.ValueEntry.Values[index]).Where(value => value is not null).Distinct();

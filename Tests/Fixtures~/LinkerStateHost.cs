@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
     public sealed class LinkerStateHost : StateMachineBehaviour {
         public string Text;
         [SerializeReference] public object Node;

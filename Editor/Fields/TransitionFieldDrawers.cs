@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal sealed class AssignedTransitionDrawer : OdinValueDrawer<AssignedTransition> {
         protected override void DrawPropertyLayout(GUIContent label) {
             TransitionFieldDrawing.Draw(Property, label, null, true);
@@ -27,12 +27,12 @@ namespace RiseOn.Transitions.Editor {
             var source = property.Children[nameof(AssignedTransition.source)];
             var customProperty = property.Children[nameof(AssignedTransition.custom)];
             var isCustom = (TransitionSource)source.ValueEntry.WeakSmartValue is TransitionSource.Custom;
-            var add = isCustom ? customProperty.Context.GetGlobal<Action<Rect>>("Transitions.Add", (Action<Rect>)null).Value : null;
+            var add = isCustom ? customProperty.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value : null;
             using (var section = Section.Foldout(property, label?.text ?? property.NiceName, buttons: add is null ? 0 : 1, padded: false, barValue: true)) {
                 if (add is not null && section.Button(0, SdfIconType.Plus, assigned ? "Add target" : "Add priority item")) add(section.ButtonRect(0));
                 var mixedSource = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = ValuesDiffer(source);
-                ChoiceFieldUtils.Enum(section.BarValue, (TransitionSource)source.ValueEntry.WeakSmartValue, picked => SetSource(property, (TransitionSource)picked));
+                ChoiceFieldUtility.Enum(section.BarValue, (TransitionSource)source.ValueEntry.WeakSmartValue, picked => SetSource(property, (TransitionSource)picked));
                 EditorGUI.showMixedValue = mixedSource;
                 if (section.Open) {
                 if ((TransitionSource)source.ValueEntry.WeakSmartValue is TransitionSource.Asset) {
@@ -54,12 +54,12 @@ namespace RiseOn.Transitions.Editor {
                 } else {
                     var custom = property.Children[nameof(AssignedTransition.custom)];
                     var empty = assigned ? ((AssignedTransition)property.ValueEntry.WeakSmartValue).Custom.Targets.Count is 0 : ((TransitionPriority)custom.ValueEntry.WeakSmartValue).Items.Count is 0;
-                    if (empty) HelpBoxUtils.Draw("Nothing animates.", MessageType.Info);
+                    if (empty) HelpBoxUtility.Draw("Nothing animates.", MessageType.Info);
                     custom.Draw(new GUIContent("Custom"));
                 }
                 }
             }
-            if (assigned && isCustom) customProperty.Context.GetGlobal<Action<EventType, Rect>>("Transitions.Drop", (Action<EventType, Rect>)null).Value?.Invoke(eventType, GUILayoutUtility.GetLastRect());
+            if (assigned && isCustom) customProperty.Context.GetGlobal<Action<EventType, Rect>>("Transition.Drop", (Action<EventType, Rect>)null).Value?.Invoke(eventType, GUILayoutUtility.GetLastRect());
 
             static void DrawTarget(InspectorProperty property, TransitionSingle asset) {
                 var target = property.Children[nameof(AssignedTransition.target)];

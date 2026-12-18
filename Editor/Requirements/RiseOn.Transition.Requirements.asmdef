@@ -1,6 +1,6 @@
 {
-    "name": "RiseOn.Transitions.Requirements",
-    "rootNamespace": "RiseOn.Transitions.Requirements",
+    "name": "RiseOn.Transition.Requirements",
+    "rootNamespace": "RiseOn.Transition.Requirements",
     "references": [],
     "includePlatforms": [
         "Editor"

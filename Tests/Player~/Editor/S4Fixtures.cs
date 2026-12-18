@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

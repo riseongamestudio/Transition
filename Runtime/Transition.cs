@@ -2,10 +2,10 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// One animation from hidden (<c>t</c> = 0) to shown (<c>t</c> = 1) over some objects, set up in the Inspector or in code.<br/>
     /// Its current contributions mix with those of other transitions, so each clock can run either way and turn around anywhere.<br/>

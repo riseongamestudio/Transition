@@ -2,14 +2,15 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using RiseOn.Serializables;
-using RiseOn.Utils.Editor;
+using RiseOn.Serialization;
+
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal static class TransitionAssetEditing {
         internal static bool IsPackage(Object asset) => AssetDatabase.GetAssetPath(asset).StartsWith("Packages/", StringComparison.Ordinal);
         internal static bool IsReadOnly(InspectorProperty property) => property.Tree.WeakTargets.OfType<TransitionAsset>().Any(IsPackage);
@@ -24,7 +25,7 @@ namespace RiseOn.Transitions.Editor {
             change();
             foreach (var owner in objects) {
                 EditorUtility.SetDirty(owner);
-                if (PrefabUtility.IsPartOfPrefabInstance(owner)) PrefabUtility.RecordPrefabInstancePropertyModifications(owner);
+                if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(owner)) UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(owner);
             }
             Undo.CollapseUndoOperations(group);
         }
@@ -43,7 +44,7 @@ namespace RiseOn.Transitions.Editor {
             property.Tree.ApplyChanges();
             foreach (var owner in owners) {
                 EditorUtility.SetDirty(owner);
-                if (PrefabUtility.IsPartOfPrefabInstance(owner)) PrefabUtility.RecordPrefabInstancePropertyModifications(owner);
+                if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(owner)) UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(owner);
             }
             Undo.CollapseUndoOperations(group);
             property.Tree.UpdateTree();
@@ -76,12 +77,12 @@ namespace RiseOn.Transitions.Editor {
         }
 
         internal static TransitionSingle CreateSingle(Type type) {
-            if (!AssetDatabase.IsValidFolder("Assets/Transitions")) AssetDatabase.CreateFolder("Assets", "Transitions");
+            if (!AssetDatabase.IsValidFolder("Assets/Transition")) AssetDatabase.CreateFolder("Assets", "Transition");
             var asset = ScriptableObject.CreateInstance<TransitionSingle>();
             asset.name = "Transition Single";
             asset.targetType = new SerType(type);
             asset.transition = Retarget(null, type, out _);
-            AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath("Assets/Transitions/Transition Single.asset"));
+            AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/Transition Single.asset"));
             Undo.RegisterCreatedObjectUndo(asset, "Create Transition Single");
             Selection.activeObject = asset;
             EditorGUIUtility.PingObject(asset);
@@ -89,10 +90,10 @@ namespace RiseOn.Transitions.Editor {
         }
 
         internal static TransitionAsset Duplicate(TransitionAsset asset) {
-            if (!AssetDatabase.IsValidFolder("Assets/Transitions")) AssetDatabase.CreateFolder("Assets", "Transitions");
+            if (!AssetDatabase.IsValidFolder("Assets/Transition")) AssetDatabase.CreateFolder("Assets", "Transition");
             var copy = Object.Instantiate(asset);
             copy.name = asset.name;
-            AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath("Assets/Transitions/" + Path.GetFileName(AssetDatabase.GetAssetPath(asset))));
+            AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/" + Path.GetFileName(AssetDatabase.GetAssetPath(asset))));
             Undo.RegisterCreatedObjectUndo(copy, "Duplicate Transition Asset");
             Selection.activeObject = copy;
             EditorGUIUtility.PingObject(copy);

@@ -1,5 +1,5 @@
 ﻿using UnityEditor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 
 [InitializeOnLoad]
 internal static class FixtureHooks {

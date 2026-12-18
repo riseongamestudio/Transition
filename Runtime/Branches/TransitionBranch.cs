@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Reaches another object through public properties or marked fields or properties (<see cref="Path"/>), one or several in a row, and writes its own nodes on it.<br/>
     /// <typeparamref name="U"/> is the type the last property is declared as.<br/>

@@ -3,14 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Transitions.TestFixtures;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Transition.TestFixtures;
+using RiseOn.Core.Editor.SearchWindow;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class PickerInputTests {
         private const string ChoiceLabel = nameof(AssetTarget);

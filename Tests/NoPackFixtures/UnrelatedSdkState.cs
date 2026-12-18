@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-namespace RiseOn.Transitions.NoPackFixtures {
+namespace RiseOn.Transition.NoPackFixtures {
     // This assembly deliberately has no reference to either pack. It models
     // unrelated SDK Editor state loaded beside a transition owner.
     public sealed class UnrelatedSdkState : ScriptableObject {

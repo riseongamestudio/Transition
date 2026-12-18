@@ -5,8 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -16,10 +16,10 @@ using UnityEngine.Rendering;
 using LitMotion;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReviewRound2Tests {
-        private const string Folder = "Assets/TransitionsRound2Tests";
+        private const string Folder = "Assets/TransitionRound2Tests";
         private const string Journal = "Library/TransitionsRound2Tests";
 
         [Test] public void PreloadedAssetsAreIndependentCollectorAndValidationRoots() {
@@ -99,7 +99,7 @@ namespace RiseOn.Transitions.Tests {
         }
 
         [Test] public void SourceChecksumsReadVirtualLocalPackagePathsThroughUnity() {
-            const string Path = "Packages/com.riseon.serializables/README.md";
+            const string Path = "Packages/com.riseon.serialization/README.md";
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(Path);
             Assert.That(package, Is.Not.Null);
             Assert.That(package.source, Is.EqualTo(UnityEditor.PackageManager.PackageSource.Local));
@@ -174,7 +174,16 @@ namespace RiseOn.Transitions.Tests {
             using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { a, b }));
             var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); window.Tree = tree; window.position = new Rect(40, 80, 700, 1000); window.ShowUtility();
             try {
-                RiseOn.Utils.Editor.Section.SetExpandedRecursively(tree.RootProperty, true);
+                tree.UpdateTree();
+                foreach (var path in new[] { nameof(DrawerAuditHost.noneNode), nameof(DrawerAuditHost.noneTarget) }) {
+                    var property = tree.GetPropertyAtPath(path);
+                    Assert.That(property, Is.Not.Null, $"The mixed fixture must expose {path} to Odin; retain ShowInInspector on its SerializeReference field.");
+                    Assert.That(property.BaseValueEntry, Is.Not.Null, $"{path} must have a writable base value entry.");
+                    Assert.That(property.BaseValueEntry.ValueCount, Is.EqualTo(2), $"{path} must represent both selected objects.");
+                    Assert.That(property.BaseValueEntry.WeakValues[0], Is.Null, $"{path} must retain the first object's empty reference.");
+                    Assert.That(property.BaseValueEntry.WeakValues[1], Is.Not.Null, $"{path} must retain the second object's populated reference.");
+                }
+                RiseOn.Core.Editor.Section.SetExpandedRecursively(tree.RootProperty, true);
                 for (var i = 0; i is < 12; i++) { window.Repaint(); yield return null; }
                 var drawerTypes = tree.EnumerateTree(true).SelectMany(property => property.GetActiveDrawerChain().BakedDrawerArray).Select(drawer => drawer.GetType()).Select(type => type.IsGenericType ? type.GetGenericTypeDefinition() : type).ToArray();
                 foreach (var type in new[] { typeof(TransitionDrawer), typeof(TransitionUnboundTargetDrawer<>), typeof(TransitionTargetDrawer<>), typeof(TransitionBranchDrawer<,>), typeof(TransitionPropertyDrawer<,>), typeof(NoneNodeDrawer<>), typeof(NoneTargetDrawer), typeof(TransitionBlockAttributeDrawer), typeof(EndsAtRestAttributeDrawer), typeof(AssignedTransitionDrawer), typeof(SuppliedTransitionDrawer<>), typeof(TransitionPriorityDrawer) }) Assert.That(drawerTypes, Does.Contain(type), "Every audited drawer must actually be in this mixed tree.");
@@ -213,7 +222,7 @@ namespace RiseOn.Transitions.Tests {
             var go = EditorResourcesAttribute.Keep(new GameObject("Deferred preset")); var host = go.AddComponent<AssetUseHost>();
             host.supplied.Custom.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<AssetTarget>()));
             using var tree = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host));
-            var bound = tree.GetPropertyAtPath(nameof(RiseOn.Transitions.TestFixtures.AssetUseHost.assigned) + "." + nameof(AssignedTransition.custom));
+            var bound = tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.AssetUseHost.assigned) + "." + nameof(AssignedTransition.custom));
             var unbound = tree.EnumerateTree(true).First(property => property.ValueEntry?.WeakSmartValue is TransitionUnboundTarget<AssetTarget> && property.Parent?.ValueEntry?.WeakSmartValue is TransitionPriorityItem);
             var drawers = new OdinDrawer[] { new TransitionDrawer(), new TransitionUnboundTargetDrawer<AssetTarget>() };
             drawers[0].Initialize(bound); drawers[1].Initialize(unbound);

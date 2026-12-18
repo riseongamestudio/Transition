@@ -1,5 +1,5 @@
 ﻿// Odin Inspector comes from the Asset Store, so package.json cannot pull it in.
 // Without it the assemblies that use Odin are left out, and this one line says why.
 #if !ODIN_INSPECTOR
-#error RiseOn.Transitions needs Odin Inspector. Install it from the Asset Store, or add the ODIN_INSPECTOR scripting define for the current platform.
+#error RiseOn.Transition needs Odin Inspector. Install it from the Asset Store, or add the ODIN_INSPECTOR scripting define for the current platform.
 #endif

@@ -4,11 +4,11 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.UIElements;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor.SearchWindow;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     internal static class PublicPickerInput {
         internal const double LivenessSeconds = 10;
 
@@ -108,7 +108,7 @@ namespace RiseOn.Transitions.Tests {
         private static string WindowState() {
             return $"focused={EditorWindow.focusedWindow?.titleContent?.text}, keyboard={GUIUtility.keyboardControl}, hot={GUIUtility.hotControl}; " +
                 string.Join(" | ", Resources.FindObjectsOfTypeAll<EditorWindow>().Select(window =>
-                    $"{window.GetType().FullName}#{window.GetInstanceID()} title={window.titleContent?.text} frame={window.position} panel={window.rootVisualElement.panel is not null} focus={window.rootVisualElement.focusController?.focusedElement}"));
+                    $"{window.GetType().FullName}#{window.GetEntityId()} title={window.titleContent?.text} frame={window.position} panel={window.rootVisualElement.panel is not null} focus={window.rootVisualElement.focusController?.focusedElement}"));
         }
     }
 }

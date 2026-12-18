@@ -11,14 +11,14 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7713e17163c38a44f9ecce308cc50a05, type: 3}
   m_Name: Slide In From Top
-  m_EditorClassIdentifier: RiseOn.Transitions.Editor::RiseOn.Transitions.Editor.TransitionTargetPreset
+  m_EditorClassIdentifier: RiseOn.Transition.Editor::RiseOn.Transition.Editor.TransitionTargetPreset
   target:
     rid: 4316843818643620169
   references:
     version: 2
     RefIds:
     - rid: 4316843818643620169
-      type: {class: 'TransitionTarget`1[[UnityEngine.RectTransform, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionTarget`1[[UnityEngine.RectTransform, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         label: Body
         target:
@@ -28,13 +28,13 @@ MonoBehaviour:
           - value:
               rid: 4316843818643620170
     - rid: 4316843818643620170
-      type: {class: 'TransitionProperty`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionProperty`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         member: anchoredPosition
         modifier:
           rid: 4316843818643620171
     - rid: 4316843818643620171
-      type: {class: 'AdditionModifier`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'AdditionModifier`2[[UnityEngine.RectTransform, UnityEngine.CoreModule],[UnityEngine.Vector2, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           rid: 4316843818643620173
@@ -66,7 +66,7 @@ MonoBehaviour:
             m_PostInfinity: 2
             m_RotationOrder: 4
     - rid: 4316843818643620173
-      type: {class: OffsetSource, ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: OffsetSource, ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           direction: 2

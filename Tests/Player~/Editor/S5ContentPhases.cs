@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Xml;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.Build;
@@ -38,7 +38,7 @@ using UnityEngine.SceneManagement;
     }
     public static void Verify() {
         try {
-            var descriptor = UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transitions.xml";
+            var descriptor = UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transition.xml";
             active = true;
             S4ContentBuild.Purge(); S4ContentBuild.Content();
             var cold = File.ReadAllText(descriptor);
@@ -66,7 +66,7 @@ using UnityEngine.SceneManagement;
 
         static void AssertFinal(string text) {
             var xml = new XmlDocument(); xml.LoadXml(text);
-            var target = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.LinkerTarget']");
+            var target = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.LinkerTarget']");
             if (target.SelectSingleNode("property[@name='Closed']") is null || target.SelectSingleNode("property[@name='BuildOnly']") is not null) throw new Exception("The dependency pass replaced the final writing snapshot");
         }
     }

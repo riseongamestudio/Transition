@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// What the Editor reaches on a target without knowing its type: presets name the role, clear the object and copy the nodes, a change of type carries the object over, and a preview saves and restores the members written.
     /// </summary>

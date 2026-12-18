@@ -2,8 +2,8 @@
 using System.IO;
 using System.Linq;
 using System.Xml;
-using RiseOn.Transitions;
-using RiseOn.Transitions.TestFixtures;
+using RiseOn.Transition;
+using RiseOn.Transition.TestFixtures;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings.GroupSchemas;
@@ -28,10 +28,10 @@ public static class S4EventBuild {
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.High);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/S4Events.unity" }, target = BuildTarget.StandaloneWindows64, locationPathName = "Build/S4Events/Events.exe", options = BuildOptions.None });
             if (report.summary.result is not BuildResult.Succeeded) throw new BuildFailedException("Event build " + report.summary.result);
-            var xml = new XmlDocument(); xml.Load("Library/RiseOn.Transitions/link.xml");
-            var type = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transitions.TestFixtures.S4FixtureHost/Derived']");
+            var xml = new XmlDocument(); xml.Load("Library/RiseOn.Transition/link.xml");
+            var type = xml.SelectSingleNode("/linker/assembly/type[@fullname='RiseOn.Transition.TestFixtures.S4FixtureHost/Derived']");
             if (Environment.GetEnvironmentVariable("S4_EVENT_MUTANT") is not "1" && (type?.Attributes["preserve"]?.Value is not "nothing" || type.SelectNodes("event").Count is not 2)) throw new InvalidOperationException("Event fixture must use narrow event roots, without the conservative content fallback");
-            File.Copy("Library/RiseOn.Transitions/link.xml", "D:/Temp/transitions-1.1/logs/f-event-" + (Environment.GetEnvironmentVariable("S4_EVENT_MUTANT") is "1" ? "mutant" : "narrow") + ".xml", true);
+            File.Copy("Library/RiseOn.Transition/link.xml", "D:/Temp/transitions-1.1/logs/f-event-" + (Environment.GetEnvironmentVariable("S4_EVENT_MUTANT") is "1" ? "mutant" : "narrow") + ".xml", true);
             Debug.Log("S4_EVENT_BUILD_PASS narrow=true");
         } finally {
             for (var i = 0; i < schemas.Length; i++) schemas[i].IncludeInBuild = included[i];

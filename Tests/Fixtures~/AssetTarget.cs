@@ -1,6 +1,8 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions.TestFixtures {
+namespace RiseOn.Transition.TestFixtures {
+    // IDisposable is implemented by real player components (e.g. Outline3DBase).
+    public interface IUnusedTransitionContract { }
     public interface IAssetTarget {
         float Value { get; set; }
     }

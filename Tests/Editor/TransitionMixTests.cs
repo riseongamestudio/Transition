@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using LitMotion;
 using NUnit.Framework;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionMixTests {
         private readonly List<ModelAsset> assets = new();

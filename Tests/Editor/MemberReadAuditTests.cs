@@ -6,14 +6,14 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 using NUnit.Framework;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class MemberReadAuditTests {
         [Test] public void WriteProductionReaderInventory() {
             var loaded = AppDomain.CurrentDomain.GetAssemblies();
             var resolver = new DefaultAssemblyResolver();
             foreach (var assembly in loaded.Where(assembly => !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))) resolver.AddSearchDirectory(Path.GetDirectoryName(assembly.Location));
-            var modules = loaded.Where(assembly => (assembly.GetName().Name.StartsWith("RiseOn.Transitions", StringComparison.Ordinal) || assembly.GetName().Name.StartsWith("RiseOn.Serializables", StringComparison.Ordinal)) && !assembly.GetName().Name.Contains("Tests") && !assembly.GetName().Name.Contains("TestFixtures"))
+            var modules = loaded.Where(assembly => (assembly.GetName().Name.StartsWith("RiseOn.Transition", StringComparison.Ordinal) || assembly.GetName().Name.StartsWith("RiseOn.Serialization", StringComparison.Ordinal)) && !assembly.GetName().Name.Contains("Tests") && !assembly.GetName().Name.Contains("TestFixtures"))
                 .Select(assembly => AssemblyDefinition.ReadAssembly(assembly.Location, new ReaderParameters { AssemblyResolver = resolver })).ToArray();
             try {
                 var types = modules.SelectMany(assembly => assembly.MainModule.GetTypes()).ToArray();

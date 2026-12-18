@@ -1,9 +1,9 @@
 ﻿using System.IO;
 using NUnit.Framework;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class ReviewRound9Tests {
-        private static string Root => Path.GetFullPath("Packages/com.riseon.transitions");
+        private static string Root => Path.GetFullPath("Packages/com.riseon.transition");
 
         [Test]
         public void BuildCallbacksCarryAnOwnerAndUnsubscribeThatOwner() {
@@ -18,8 +18,8 @@ namespace RiseOn.Transitions.Tests {
         [Test]
         public void PackObjectFieldsOwnKeyboardActivation() {
             var transitions = File.ReadAllText(Path.Combine(Root, "Editor/Assets/TransitionAssetPicker.cs"));
-            var target = File.ReadAllText(Path.Combine(Root, "Editor/Utils/TargetFieldUtils.cs"));
-            var serializables = File.ReadAllText(Path.GetFullPath("Packages/com.riseon.serializables/Editor/SerObject/SerObjectDrawer.cs"));
+            var target = File.ReadAllText(Path.Combine(Root, "Editor/Core/TargetFieldUtils.cs"));
+            var serializables = File.ReadAllText(Path.GetFullPath("Packages/com.riseon.serialization/Editor/SerObject/SerObjectDrawer.cs"));
             foreach (var source in new[] { transitions, target, serializables }) {
                 StringAssert.Contains("IsPickerActivation", source);
                 StringAssert.Contains("SetNextControlName", source);
@@ -42,7 +42,7 @@ namespace RiseOn.Transitions.Tests {
 
         [Test]
         public void NarrowLabelsUseOneEllipsizedLabelWithTooltip() {
-            var source = File.ReadAllText(Path.Combine(Root, "Editor/Utils/TargetFieldUtils.cs"));
+            var source = File.ReadAllText(Path.Combine(Root, "Editor/Core/TargetFieldUtils.cs"));
             StringAssert.Contains("TextClipping.Ellipsis", source);
             Assert.That(source, Does.Not.Contain("\"...\""));
             StringAssert.Contains("new GUIContent(text, icon, text)", source);

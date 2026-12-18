@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -10,7 +10,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a <see cref="TransitionTarget&lt;T&gt;"/> in place of Odin's reference header: one row laid out as any field row, a foldout and the label in the label column, the label showing the object's name grayed out while empty, then the object in the value column and a + button that adds a node: a property writing one of the members of <typeparamref name="T"/> worth writing, or a branch reaching another object from it, as <see cref="NodeUtils.ShowAdd"/> picks it.<br/>
     /// The nodes follow as <see cref="SectionRows"/>, with no header of their own: the row is theirs.<br/>

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Reflection;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -10,7 +10,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a modifier or source field as Odin draws any <c>[SerializeReference]</c> field, with Odin's own field and foldout, but titled with the block's short name, such as <c>Multiplication</c>, by its type registry name: the target and value types are left out, as the field already fixes them, and the full type shows as the tooltip.<br/>
     /// A click on the field opens <see cref="GenericTypePicker"/> with the field's rules in place of Odin's selector.<br/>
@@ -71,7 +71,7 @@ namespace RiseOn.Transitions.Editor {
                 var type = field.ValueEntry?.TypeOfValue;
                 if (type is null) return null;
 
-                return RectFieldUtils.CanDraw(type) ? field : null;
+                return RectFieldUtility.CanDraw(type) ? field : null;
             }
 
             // The label, then the value column in two halves: the block, then its one field.
@@ -81,13 +81,13 @@ namespace RiseOn.Transitions.Editor {
                 var value = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
                 if (label is not null) GUI.Label(prefix, label);
 
-                RectFieldUtils.Split(InspectorRects.Whole(value), out var left, out var right);
+                RectFieldUtility.Split(InspectorRects.Whole(value), out var left, out var right);
                 left = InspectorRects.Draw(left);
                 right = InspectorRects.Draw(right);
                 var id = GUIUtility.GetControlID(FocusType.Keyboard, left);
                 GUIHelper.PushIndentLevel(0);
                 ReferenceFieldUtils.Draw(@this.Property, left, id, GetName(@this.Property.ValueEntry.WeakSmartValue), (under) => Pick(@this, under));
-                RectFieldUtils.Draw(field, right);
+                RectFieldUtility.Draw(field, right);
                 GUIHelper.PopIndentLevel();
             }
 

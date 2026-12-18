@@ -1,4 +1,4 @@
-﻿namespace RiseOn.Transitions {
+﻿namespace RiseOn.Transition {
     /// <summary>
     /// Carries the root that owns the contributions of one apply through its targets and branches.<br/>
     /// Nodes pass it unchanged to their children so a lifetime link releases only that root's contributions.<br/>

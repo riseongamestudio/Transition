@@ -2,15 +2,15 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Transitions.Editor;
-using RiseOn.Transitions.TestFixtures;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
+using RiseOn.Core.Editor.SearchWindow;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ObjectFieldActivationTests {
         [UnityTest]

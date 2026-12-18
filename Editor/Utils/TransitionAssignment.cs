@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     internal static class TransitionAssignment {
         internal static object[] PreflightValues(InspectorProperty property, object value, Object source = null) {
             source = source ? source : property.Tree.WeakTargets[0] as Object;
@@ -44,7 +44,7 @@ namespace RiseOn.Transitions.Editor {
                         if (definition is ITransitionTarget target && definition is IUntypedTarget) {
                             expected = target.TargetType;
                             using var container = property.FindPropertyRelative(nameof(TransitionTarget<Object>.target));
-                            holder = container?.FindPropertyRelative(nameof(RiseOn.Serializables.SerObject<UnityEngine.Object>.value));
+                            holder = container?.FindPropertyRelative(nameof(RiseOn.Serialization.SerObject<UnityEngine.Object>.value));
                         } else if (definition is AssignedTransition field) {
                             expected = field.Asset?.TargetType;
                             required = field.Asset;

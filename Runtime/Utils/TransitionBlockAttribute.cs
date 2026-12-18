@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Utils;
+using RiseOn.Core;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Lets the picker of a modifier or source field build generic blocks, and narrows it to blocks that can run on the field's value type: a type parameter marked <see cref="AxesAttribute"/> takes only structs with registered axes, and a block whose <see cref="RequiresOperationAttribute"/> has no implementation for the value type is grayed out.
     /// </summary>

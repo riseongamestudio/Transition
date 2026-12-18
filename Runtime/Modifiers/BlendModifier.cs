@@ -1,10 +1,10 @@
 ﻿using System;
 using LitMotion;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Blends toward its source with a weight that approaches zero at rest.<br/>
     /// At t = 1 the contribution is always removed, regardless of the source or ease.
@@ -12,7 +12,7 @@ namespace RiseOn.Transitions {
     [Serializable, TypeRegistryItem("Blend")]
     [RequiresOperation(typeof(IAffine<>))]
     public sealed class BlendModifier<T, V> : ITransitionModifier<T, V> where T : class {
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionSource<T, V> to = new ConstantSource<V>();
 
         [SerializeField]

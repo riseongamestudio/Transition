@@ -1,6 +1,12 @@
 # Player linker verification
 
-Use a disposable sandbox with Odin, Utils registry 6.1.3, Addressables and this package in `testables`. Run:
+Use a new disposable Unity 6000.7.0f1 sandbox with Odin, Utility 7.0.0,
+Utility.LitMotion 3.0.0, Addressables and both sealed packages in `testables`.
+Inspect the historical builder's registry defaults and generated manifest before
+launching Unity: align every dependency with the current packages' declarations,
+verify the exact source seals, and replace old absolute output paths with paths
+inside this disposable project. The builder alone does not prove current-wave
+dependency closure. Prepare the fixture with explicit roots:
 
 ```text
 python Tests/Player~/Editor/S3SandboxSetup.py --transitions-root <transitions-root> --serializables-root <serializables-root> --sandbox <sandbox> --seal <seal-json> --plugins <Odin-plugins-root>

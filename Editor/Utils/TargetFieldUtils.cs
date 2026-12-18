@@ -2,14 +2,14 @@
 using System.Linq;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Odin's object field for an object targeted as <c>T</c>, a target's or an unbound target's preview object: it takes a <c>T</c> or what holds one, a GameObject or a component with a <c>T</c> component beside it, as <c>T</c> may be an interface, and names <c>T</c> in place of the object's own type, which Odin names.
     /// </summary>

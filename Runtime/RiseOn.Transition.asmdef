@@ -1,12 +1,12 @@
 {
-    "name": "RiseOn.Transitions",
-    "rootNamespace": "RiseOn.Transitions",
+    "name": "RiseOn.Transition",
+    "rootNamespace": "RiseOn.Transition",
     "references": [
-        "RiseOn.Serializables",
+        "RiseOn.Serialization",
         "LitMotion",
         "UnityEngine.UI",
-        "RiseOn.Utils",
-        "RiseOn.Utils.LitMotion",
+        "RiseOn.Core",
+        "RiseOn.Core.LitMotion",
         "UniTask"
     ],
     "includePlatforms": [],

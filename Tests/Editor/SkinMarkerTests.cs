@@ -3,7 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 
-namespace RiseOn.Transitions.Tests {
+namespace RiseOn.Transition.Tests {
     public sealed class SkinMarkerTests {
         [Test]
         public void AMarkerRestoresTheExactSkinAfterAnInterruptedSwitch() {

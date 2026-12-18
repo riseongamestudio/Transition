@@ -1,14 +1,14 @@
 ﻿using System;
 using Object = UnityEngine.Object;
-using RiseOn.Utils.Editor.SearchWindow;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor.SearchWindow;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a None target, added by selecting the None row rather than canceling the picker, as Odin draws an empty reference field, whose click picks it the same way: a GameObject beside the field, then the type to target it as.<br/>
     /// Odin's own picker for it cannot build a <see cref="TransitionTarget{T}"/>.

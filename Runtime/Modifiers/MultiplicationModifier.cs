@@ -1,10 +1,10 @@
 ﻿using System;
 using LitMotion;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Scales from its hidden factor to one, mixed with all other effects on the member.<br/>
     /// At t = 1 the contribution is always removed, regardless of the source or ease.
@@ -12,7 +12,7 @@ namespace RiseOn.Transitions {
     [Serializable, TypeRegistryItem("Multiplication")]
     [RequiresOperation(typeof(IAffine<>))]
     public sealed class MultiplicationModifier<T, V> : ITransitionModifier<T, V> where T : class {
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionSource<T, V> from = new ConstantSource<V>();
 
         [SerializeField, MinMaxSlider(0f, 1f, true)]

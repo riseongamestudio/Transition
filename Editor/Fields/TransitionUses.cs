@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -10,7 +10,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Uses Unity's serialized graph, including nested fields and prefab overrides.<br/>Hidden, inactive sources are retained but do not participate in validation.</summary>
     [InitializeOnLoad]
     internal sealed class TransitionUses : BuildPlayerProcessor, IPreprocessBuildWithReport {
@@ -33,7 +33,7 @@ namespace RiseOn.Transitions.Editor {
             var enter = true;
             var seen = new HashSet<long>();
             while (property.Next(enter)) {
-                enter = true;
+                enter = PlayerGraph.EnterChildren(property);
                 if (activeOnly && !IsActive(property)) { enter = false; continue; }
                 if (property.propertyType is SerializedPropertyType.ManagedReference && !seen.Add(property.managedReferenceId)) { enter = false; continue; }
                 if (property.isArray || property.propertyType is not (SerializedPropertyType.Generic or SerializedPropertyType.ManagedReference)) continue;
@@ -50,6 +50,9 @@ namespace RiseOn.Transitions.Editor {
 
         // Called before descending, so skipping a source also skips every hidden descendant.
         internal static bool IsActive(SerializedProperty property) {
+            // Only these source-dependent children can be hidden. Avoid resolving a parent
+            // by property path for every unrelated element of a large serialized array.
+            if (property.name is not ("custom" or "asset" or "target" or "transition" or "targetType")) return true;
             var path = property.propertyPath;
             var separator = path.LastIndexOf('.');
             if (separator is < 0) return true;
@@ -80,35 +83,46 @@ namespace RiseOn.Transitions.Editor {
             }).ToArray();
 
         internal static IEnumerable<SettingsIssue> Scan(IEnumerable<string> paths, TransitionAsset find = null) {
+            // Each synchronous scan gets a fresh cache. Do not persist snapshots across asset
+            // edits, project changes, or separate active-only/find scans.
+            var edges = new Dictionary<Object, Object[]>();
+            var fields = new Dictionary<Object, (string Path, ITransitionField Field)[]>();
             foreach (var path in PlayerGraph.UsePaths(paths).OrderBy(path => path, StringComparer.Ordinal)) {
                 if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)) {
                     var scene = SceneManager.GetSceneByPath(path);
                     var opened = !scene.IsValid() || !scene.isLoaded;
                     if (opened) scene = EditorSceneManager.OpenPreviewScene(path);
                     try {
-                        foreach (var issue in SceneIssues(scene, find)) yield return issue;
+                        foreach (var issue in SceneIssues(scene, find, edges, fields)) yield return issue;
                     } finally { if (opened) EditorSceneManager.ClosePreviewScene(scene); }
                 } else {
                     var roots = PlayerGraph.Roots(path).ToArray();
-                    foreach (var owner in PlayerGraph.Objects(roots, find is null)) {
-                        foreach (var issue in Issues(owner, AssetDatabase.GetAssetPath(owner), find, roots.Contains(owner))) yield return issue;
+                    foreach (var owner in PlayerGraph.Objects(roots, find is null, edges)) {
+
+                        foreach (var issue in Issues(owner, AssetDatabase.GetAssetPath(owner), find, roots.Contains(owner), fields)) yield return issue;
                     }
                 }
             }
         }
 
-        private static IEnumerable<SettingsIssue> SceneIssues(Scene scene, TransitionAsset find = null) {
-            return PlayerGraph.Objects(scene.GetRootGameObjects(), find is null).SelectMany(owner => Issues(owner, AssetDatabase.Contains(owner) ? AssetDatabase.GetAssetPath(owner) : scene.path, find, false));
+        private static IEnumerable<SettingsIssue> SceneIssues(Scene scene, TransitionAsset find = null, IDictionary<Object, Object[]> edges = null, IDictionary<Object, (string Path, ITransitionField Field)[]> fields = null) {
+
+            return PlayerGraph.Objects(scene.GetRootGameObjects(), find is null, edges).SelectMany(owner => Issues(owner, AssetDatabase.Contains(owner) ? AssetDatabase.GetAssetPath(owner) : scene.path, find, false, fields));
         }
 
         internal static void ValidateScene(Scene scene) => Validate(SceneIssues(scene).ToArray());
 
-        private static IEnumerable<SettingsIssue> Issues(Object owner, string path, TransitionAsset find, bool validateDefinition = true) {
+        private static IEnumerable<SettingsIssue> Issues(Object owner, string path, TransitionAsset find, bool validateDefinition = true, IDictionary<Object, (string Path, ITransitionField Field)[]> fields = null) {
             // A scene opened only for the scan is closed before the result is drawn. Keep the persistent scene
             // asset as its navigation target, never a component that will have been destroyed by that close.
             var context = AssetDatabase.Contains(owner) ? owner : AssetDatabase.LoadMainAssetAtPath(path);
             Action ping = () => { if (!context) return; Selection.activeObject = context; EditorGUIUtility.PingObject(context); };
-            foreach (var use in Fields(owner, find is null)) {
+            IEnumerable<(string Path, ITransitionField Field)> uses;
+            if (fields is not null && AssetDatabase.Contains(owner)) {
+                if (!fields.TryGetValue(owner, out var cached)) fields[owner] = cached = Fields(owner, find is null).ToArray();
+                uses = cached;
+            } else uses = Fields(owner, find is null);
+            foreach (var use in uses) {
                 if (find) {
                     if (use.Field.StoredAsset != find) continue;
                     yield return SettingsIssue.Info(path + " · " + owner.name + "/" + use.Path, "Ping", ping);
@@ -145,7 +159,7 @@ namespace RiseOn.Transitions.Editor {
             ValidateBuild(BuildInputs(roots).Where(path => !path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)));
         }
 
-        [MenuItem("RiseOn/Transitions/Check transition uses")]
+        [MenuItem("RiseOn/Tools/Check Transition Uses", priority = 2000)]
         internal static void Check() {
             var roots = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path);
             // The on-demand diagnostic includes both owners; build callbacks validate each owner separately.
@@ -160,7 +174,7 @@ namespace RiseOn.Transitions.Editor {
         private SettingsIssue[] issues = Array.Empty<SettingsIssue>();
         internal static void Show(SettingsIssue[] issues) { var window = GetWindow<TransitionUsesWindow>("Transition uses"); window.issues = issues; window.Show(); }
         private void OnGUI() {
-            if (issues.Length is 0) HelpBoxUtils.Draw("No broken transition uses.", MessageType.Info);
+            if (issues.Length is 0) HelpBoxUtility.Draw("No broken transition uses.", MessageType.Info);
             else SettingsIssue.Draw(issues);
         }
     }

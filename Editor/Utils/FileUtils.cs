@@ -3,11 +3,11 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>Writes persistent build records atomically and owns temporary linker inputs until the build ends.</summary>
     [InitializeOnLoad]
     internal sealed class FileUtils : IPreprocessBuildWithContext, IPostprocessBuildWithContext {
-        internal static string TemporaryDirectory => Path.GetFullPath("Temp/RiseOn.Transitions/LinkerInputs");
+        internal static string TemporaryDirectory => Path.GetFullPath("Temp/RiseOn.Transition/LinkerInputs");
         public int callbackOrder => int.MinValue;
 
         static FileUtils() {

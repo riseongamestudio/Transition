@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// The pack's operations on Quaternions: multiplication composes rotations, interpolation is spherical; there is no addition.
     /// </summary>

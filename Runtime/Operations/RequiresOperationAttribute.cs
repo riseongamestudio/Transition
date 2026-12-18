@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Declares an operation a modifier or source needs on its value type, such as <c>[RequiresOperation(typeof(IAddition&lt;&gt;))]</c> on a block of <c>V</c> that adds values of <c>V</c>.<br/>
     /// The Inspector grays the block out for a value type with no implementation of that operation.

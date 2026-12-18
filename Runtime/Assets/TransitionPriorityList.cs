@@ -1,11 +1,11 @@
 ﻿using System;
-using RiseOn.Serializables;
+using RiseOn.Serialization;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>Reusable first-match rules for objects supplied by code.<br/>Only Singles can be referenced, so lists cannot form cycles.</summary>
-    [CreateAssetMenu(menuName = "RiseOn/Transitions/Priority list", fileName = "Transition Priority List")]
+    [CreateAssetMenu(menuName = "RiseOn/Transition/Priority list", fileName = "Transition Priority List")]
     public sealed class TransitionPriorityList : TransitionAsset {
         [SerializeField] internal TransitionPriority priority = new();
         public TransitionPriority Priority => priority;

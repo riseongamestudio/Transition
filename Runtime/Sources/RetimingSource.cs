@@ -1,16 +1,16 @@
 ﻿using System;
 using LitMotion;
-using RiseOn.Utils.LitMotion;
+using RiseOn.Core.LitMotion;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// Runs another source on its own clock: the part <see cref="range"/> of the clock stretched over 0 to 1, then repeated, mirrored (there and back), eased and reversed, in that order.
     /// </summary>
     [Serializable, TypeRegistryItem("Retiming", "Combine")]
     public sealed class RetimingSource<T, V> : ITransitionSource<T, V> where T : class {
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionSource<T, V> source;
 
         [SerializeField, MinMaxSlider(0f, 1f, true)]

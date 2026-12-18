@@ -4,7 +4,7 @@ using System.Threading;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>A snapshot of a field at the start of one run.<br/>Apply the current progress in either direction; disposing or canceling releases only this run.</summary>
     public sealed class TransitionRun : IDisposable {
         private readonly List<(Object Target, ITransitionPayload Payload)> entries = new();

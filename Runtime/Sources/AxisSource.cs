@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Transitions {
+namespace RiseOn.Transition {
     /// <summary>
     /// One axis of a struct source, such as <c>y</c> of a <see cref="Vector2"/>; the axes come from <see cref="ValueAxes"/>.
     /// </summary>
     [Serializable, TypeRegistryItem("Axis", "Vector")]
     public sealed class AxisSource<T, [Axes] TVector> : ITransitionSource<T, float> where T : class where TVector : struct {
-        [SerializeReference, Required]
+        [Sirenix.OdinInspector.ShowInInspector, SerializeReference, Required]
         private ITransitionSource<T, TVector> source;
 
         [SerializeField, ValueDropdown(nameof(ListAxes))]

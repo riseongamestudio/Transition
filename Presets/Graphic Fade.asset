@@ -11,14 +11,14 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7713e17163c38a44f9ecce308cc50a05, type: 3}
   m_Name: Graphic Fade
-  m_EditorClassIdentifier: RiseOn.Transitions.Editor::RiseOn.Transitions.Editor.TransitionTargetPreset
+  m_EditorClassIdentifier: RiseOn.Transition.Editor::RiseOn.Transition.Editor.TransitionTargetPreset
   target:
     rid: 4316843818643620138
   references:
     version: 2
     RefIds:
     - rid: 4316843818643620138
-      type: {class: 'TransitionTarget`1[[UnityEngine.UI.Graphic, UnityEngine.UI]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionTarget`1[[UnityEngine.UI.Graphic, UnityEngine.UI]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         label: Graphic
         target:
@@ -28,19 +28,19 @@ MonoBehaviour:
           - value:
               rid: 4316843818643620139
     - rid: 4316843818643620139
-      type: {class: 'TransitionProperty`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[UnityEngine.Color, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionProperty`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[UnityEngine.Color, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         member: color
         modifier:
           rid: 4316843818643620140
     - rid: 4316843818643620140
-      type: {class: 'AxisModifier`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[UnityEngine.Color, UnityEngine.CoreModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'AxisModifier`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[UnityEngine.Color, UnityEngine.CoreModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         axis: a
         modifier:
           rid: 4316843818643620141
     - rid: 4316843818643620141
-      type: {class: 'MultiplicationModifier`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'MultiplicationModifier`2[[UnityEngine.UI.Graphic, UnityEngine.UI],[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           rid: 4316843818643620143
@@ -72,6 +72,6 @@ MonoBehaviour:
             m_PostInfinity: 2
             m_RotationOrder: 4
     - rid: 4316843818643620143
-      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         value: 0

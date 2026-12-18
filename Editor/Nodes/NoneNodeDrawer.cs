@@ -1,10 +1,10 @@
-﻿using RiseOn.Utils.Editor;
+﻿using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Transitions.Editor {
+namespace RiseOn.Transition.Editor {
     /// <summary>
     /// Draws a None node of a list of nodes of <typeparamref name="T"/>, added by selecting the None row rather than canceling the picker, as Odin draws an empty reference field, whose click picks the node the same way.
     /// </summary>

@@ -1,16 +1,16 @@
 {
-    "name": "RiseOn.Transitions.Addressables.Tests",
-    "rootNamespace": "RiseOn.Transitions.Addressables.Tests",
+    "name": "RiseOn.Transition.Addressables.Tests",
+    "rootNamespace": "RiseOn.Transition.Addressables.Tests",
     "references": [
-        "RiseOn.Transitions",
+        "RiseOn.Transition",
         "LitMotion",
-        "RiseOn.Utils.LitMotion",
-        "RiseOn.Utils",
-        "RiseOn.Utils.Editor",
-        "RiseOn.Transitions.Editor",
-        "RiseOn.Transitions.TestFixtures",
-        "RiseOn.Serializables",
-        "RiseOn.Transitions.Addressables.Editor",
+        "RiseOn.Core.LitMotion",
+        "RiseOn.Core",
+        "RiseOn.Core.Editor",
+        "RiseOn.Transition.Editor",
+        "RiseOn.Transition.TestFixtures",
+        "RiseOn.Serialization",
+        "RiseOn.Transition.Addressables.Editor",
         "Unity.Addressables.Editor",
         "Unity.ScriptableBuildPipeline.Editor"
     ],
@@ -32,7 +32,7 @@
     "defineConstraints": [
         "ODIN_INSPECTOR",
         "UNITY_INCLUDE_TESTS",
-        "TRANSITIONS_SUPPORT_ADDRESSABLES"
+        "TRANSITION_SUPPORT_ADDRESSABLES"
     ],
     "optionalUnityReferences": [
         "TestAssemblies"
@@ -41,7 +41,7 @@
         {
             "name": "com.unity.addressables",
             "expression": "1.0.0",
-            "define": "TRANSITIONS_SUPPORT_ADDRESSABLES"
+            "define": "TRANSITION_SUPPORT_ADDRESSABLES"
         }
     ],
     "noEngineReferences": false
