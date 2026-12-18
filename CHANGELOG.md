@@ -38,7 +38,7 @@
 - Replace `TRANSITIONS_SUPPORT_ADDRESSABLES` with `TRANSITION_SUPPORT_ADDRESSABLES`
   and `SERIALIZABLES_SUPPORT_NEWTONSOFT` with `SERIALIZATION_SUPPORT_NEWTONSOFT`.
   Rename any pack-prefixed source-audit symbols in custom harnesses. Dependency
-  symbols such as `ODIN_INSPECTOR_4_1_4_1` are unchanged.
+  symbols such as `ODIN_INSPECTOR_4_1` are unchanged.
 
 ### Saved consumer data: required actions
 

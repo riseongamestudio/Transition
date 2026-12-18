@@ -3,5 +3,5 @@
     "rootNamespace": "ReviewerBracket",
     "references": ["RiseOn.Transition.TestFixtures"],
     "autoReferenced": false,
-    "defineConstraints": ["ODIN_INSPECTOR_4_1_4_1"]
+    "defineConstraints": ["ODIN_INSPECTOR_4_1"]
 }
