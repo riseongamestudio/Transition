@@ -30,7 +30,7 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [
-        "ODIN_INSPECTOR",
+        "ODIN_INSPECTOR_4",
         "UNITY_INCLUDE_TESTS",
         "TRANSITION_SUPPORT_ADDRESSABLES"
     ],

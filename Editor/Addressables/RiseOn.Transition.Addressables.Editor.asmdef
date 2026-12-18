@@ -12,7 +12,7 @@
         "Editor"
     ],
     "defineConstraints": [
-        "ODIN_INSPECTOR",
+        "ODIN_INSPECTOR_4",
         "TRANSITION_SUPPORT_ADDRESSABLES"
     ],
     "versionDefines": [
