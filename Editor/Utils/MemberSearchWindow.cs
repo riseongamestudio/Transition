@@ -12,6 +12,12 @@ namespace RiseOn.Transition.Editor {
         private Func<SearchNode> build;
 
         public static MemberSearchWindow OpenMembers<T>(Rect button, string title, IEnumerable<SearchChoice<T>> choices, Action<T> picked) {
+#if UNITY_INCLUDE_TESTS
+            if (PickerCapture<T>.Current is { } capture) {
+                capture(button, title, choices, picked, null, SearchWindowMode.DropDown, null, true);
+                return null;
+            }
+#endif
             var window = CreateInstance<MemberSearchWindow>();
             window.Prepare(title, choices);
             window.Show(button, title, node => picked(node.Data is T value ? value : default), new Vector2(250f, 360f), mode: SearchWindowMode.DropDown);

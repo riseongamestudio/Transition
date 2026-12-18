@@ -36,7 +36,7 @@ namespace RiseOn.Transition.Tests {
             Assert.That(target.Value, Is.EqualTo(99f));
             Assert.That(slot.HasContribution, Is.False);
             LogAssert.NoUnexpectedReceived();
-            LogAssert.Expect(LogType.Error, new Regex(@"was changed outside RiseOn Transitions after a transition wrote it; the next write of the mix overwrites it\. Use TransitionRest\.Set"));
+            LogAssert.Expect(LogType.Error, new Regex(@"was changed outside RiseOn Transition after a transition wrote it; the next write of the mix overwrites it\. Use TransitionRest\.Set"));
             slot.Submit(target, node, owner, TransitionMix.Affine(1f, 5f));
             Assert.That(target.Value, Is.EqualTo(15f));
             target.Value = 88f;

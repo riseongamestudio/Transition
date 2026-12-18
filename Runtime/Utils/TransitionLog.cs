@@ -9,7 +9,7 @@ namespace RiseOn.Transition {
             if (isReported) return;
 
             isReported = true;
-            Debug.LogError("RiseOn Transitions: " + message);
+            Debug.LogError("RiseOn Transition: " + message);
         }
     }
 }

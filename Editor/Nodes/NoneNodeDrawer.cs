@@ -1,4 +1,5 @@
-﻿using RiseOn.Core.Editor;
+﻿using System;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
@@ -9,12 +10,16 @@ namespace RiseOn.Transition.Editor {
     /// Draws a None node of a list of nodes of <typeparamref name="T"/>, added by selecting the None row rather than canceling the picker, as Odin draws an empty reference field, whose click picks the node the same way.
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
-    internal sealed class NoneNodeDrawer<T> : OdinValueDrawer<ITransitionNode<T>> where T : class {
+    internal sealed class NoneNodeDrawer<T> : OdinValueDrawer<ITransitionNode<T>>, IDisposable where T : class {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
+
         protected override bool CanDrawValueProperty(InspectorProperty property) {
             return property.ValueEntry.WeakSmartValue is null;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var row = SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect());
             var field = SirenixEditorGUI.PrefixRect(row, label, out var prefix);
             var id = GUIUtility.GetControlID(FocusType.Keyboard, row);
@@ -27,7 +32,8 @@ namespace RiseOn.Transition.Editor {
             if (serialized is not null) EditorGUI.EndProperty();
 
             static void ShowPicker(NoneNodeDrawer<T> @this, Rect field) {
-                NodeUtils.ShowAdd(field, typeof(T), true, make => NodeUtils.Run(@this.Property, () => {
+                var edit = @this.input.Capture(@this.Property);
+                NodeUtils.ShowAdd(field, typeof(T), true, make => edit( () => {
                     TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Value", _ => make());
                 }));
             }

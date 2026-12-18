@@ -158,7 +158,7 @@ namespace RiseOn.Transition.Tests {
             root.Apply(model, 0f);
             var node = (TransitionProperty<Model, float>)root.Nodes[0];
             node.member = "Missing";
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Model has no single reachable member \"Missing\" with readable and writable access; it is skipped.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Model has no single reachable member \"Missing\" with readable and writable access; it is skipped.");
             root.Apply(model, .5f);
             root.Apply(model, .5f);
             Assert.That(model.Value, Is.EqualTo(10f));
@@ -166,7 +166,7 @@ namespace RiseOn.Transition.Tests {
 
         [Test]
         public void BoundPlainObjectsReportTheRequiredUnboundApiOnce() {
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Bound targets hold only Unity objects. Use TransitionUnboundTarget for plain C# objects.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Bound targets hold only Unity objects. Use TransitionUnboundTarget for plain C# objects.");
             var root = new Transition();
             var target = root.Add(new Model());
             target.Target = new Model();
@@ -179,7 +179,7 @@ namespace RiseOn.Transition.Tests {
             var target = new BoxedHolder { Child = new BoxedValue { Value = 10f } };
             var root = new TransitionUnboundTarget<BoxedHolder>();
             root.Branch(x => x.Child).Add(x => x.Value, new AdditionModifier<IBoxedValue, float>(new ConstantSource<float>(5f), Ease.Linear));
-            LogAssert.Expect(LogType.Error, "RiseOn Transitions: Branch BoxedHolder.Child reaches a struct, whose writes would be lost on a boxed copy; it is skipped.");
+            LogAssert.Expect(LogType.Error, "RiseOn Transition: Branch BoxedHolder.Child reaches a struct, whose writes would be lost on a boxed copy; it is skipped.");
             root.Apply(target, 0f);
             root.Apply(target, 0f);
             Assert.That(target.Child.Value, Is.EqualTo(10f));

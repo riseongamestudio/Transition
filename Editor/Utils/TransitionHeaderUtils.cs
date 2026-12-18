@@ -23,9 +23,10 @@ namespace RiseOn.Transition.Editor {
             var previous = property.State.Expanded;
             var alt = Event.current.alt;
             var enabled = GUI.enabled;
-            if (TransitionAssetEditing.IsReadOnly(property)) GUI.enabled = true;
-            property.State.Expanded = SirenixEditorGUI.Foldout(ref foldout, GUIUtility.GetControlID(FocusType.Passive, row), GUIContent.none, previous, true);
-            GUI.enabled = enabled;
+            try {
+                if (TransitionAssetEditing.IsReadOnly(property)) GUI.enabled = TransitionAssetEditor.BrowsingEnabled(property);
+                property.State.Expanded = SirenixEditorGUI.Foldout(ref foldout, GUIUtility.GetControlID(FocusType.Passive, row), GUIContent.none, previous, true);
+            } finally { GUI.enabled = enabled; }
             if (alt && previous != property.State.Expanded) Section.SetExpandedRecursively(property, property.State.Expanded);
 
             GUI.Label(memberRect, Clip(member, EditorStyles.label, memberRect.width), EditorStyles.label);

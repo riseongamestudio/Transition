@@ -13,6 +13,21 @@ namespace RiseOn.Transition.Editor {
     internal sealed class TransitionAssetEditor : UnityEditor.Editor {
         internal PropertyTree tree;
         private SettingsIssue[] uses;
+        private const string BrowsingContextKey = "RiseOn.Transition.InspectorBrowsingEnabled";
+        internal static bool BrowsingEnabled(InspectorProperty property) =>
+            property.Tree.RootProperty.Context.GetGlobal<bool?>(BrowsingContextKey, (bool?)null).Value ?? GUI.enabled;
+
+        // Permission belongs to this tree, never to another inspector/window.
+        internal readonly struct BrowsingScope : IDisposable {
+            private readonly PropertyContext<bool?> context;
+            private readonly bool? previous;
+            internal BrowsingScope(PropertyTree tree, bool enabled) {
+                context = tree.RootProperty.Context.GetGlobal<bool?>(BrowsingContextKey, (bool?)null);
+                previous = context.Value;
+                context.Value = enabled && (previous ?? true);
+            }
+            public void Dispose() { context.Value = previous; }
+        }
 
         private void OnEnable() { tree = PropertyTree.Create(serializedObject); }
         private void OnDisable() { tree?.Dispose(); tree = null; }
@@ -22,28 +37,33 @@ namespace RiseOn.Transition.Editor {
             var asset = (TransitionAsset)target;
             var locked = targets.Any(TransitionAssetEditing.IsPackage);
             var enabled = GUI.enabled;
-            GUI.enabled = true;
-            if (asset.Error is { } error && HelpBoxUtility.Draw(error, MessageType.Error, locked ? null : new GUIContent("Choose target type"))) OpenType(this, GUILayoutUtility.GetLastRect());
-            if (locked && HelpBoxUtility.Draw("Package asset, read-only", MessageType.Info, new GUIContent("Duplicate to Assets"))) DuplicateSelected(this);
-            tree.BeginDraw(true);
+            using var browsing = new BrowsingScope(tree, enabled);
+            var browsingEnabled = BrowsingEnabled(tree.RootProperty);
             try {
-                var row = InspectorRects.Whole(EditorGUILayout.GetControlRect());
-                var find = new Rect(row.xMax - Section.ButtonWidth, row.y, Section.ButtonWidth, row.height);
-                row.xMax = find.xMin - 4;
-                if (Section.IconButton(InspectorRects.Draw(find), SdfIconType.Search, "Find uses")) uses = TransitionUses.Find(asset).ToArray();
-                GUI.enabled = !locked;
-                var field = InspectorRects.Draw(EditorGUI.PrefixLabel(InspectorRects.Draw(row), new GUIContent("Target type")));
-                var mixedType = targets.Cast<TransitionAsset>().Select(value => value.TargetType).Distinct().Skip(1).Any();
-                if (EditorGUI.DropdownButton(field, new GUIContent(mixedType ? "—" : asset.TargetType?.Name ?? "None", asset.targetType.ToString()), FocusType.Keyboard, EditorStyles.popup)) OpenType(this, field);
-                GUI.enabled = true;
-                if (uses is not null) {
-                    if (uses.Length is 0) HelpBoxUtility.Draw("No uses found.", MessageType.Info);
-                    else foreach (var use in uses) use.Draw();
+                GUI.enabled = browsingEnabled;
+                if (asset.Error is { } error && HelpBoxUtility.Draw(error, MessageType.Error, locked ? null : new GUIContent("Choose target type"))) OpenType(this, GUILayoutUtility.GetLastRect());
+                if (locked && HelpBoxUtility.Draw("Package asset, read-only", MessageType.Info, new GUIContent("Duplicate to Assets"))) DuplicateSelected(this);
+                tree.BeginDraw(true);
+                try {
+                    var row = InspectorRects.Whole(EditorGUILayout.GetControlRect());
+                    var find = new Rect(row.xMax - Section.ButtonWidth, row.y, Section.ButtonWidth, row.height);
+                    row.xMax = find.xMin - 4;
+                    if (Section.IconButton(InspectorRects.Draw(find), SdfIconType.Search, "Find uses")) uses = TransitionUses.Find(asset).ToArray();
+                    GUI.enabled = browsingEnabled && !locked;
+                    var field = InspectorRects.Draw(EditorGUI.PrefixLabel(InspectorRects.Draw(row), new GUIContent("Target type")));
+                    var mixedType = targets.Cast<TransitionAsset>().Select(value => value.TargetType).Distinct().Skip(1).Any();
+                    if (EditorGUI.DropdownButton(field, new GUIContent(mixedType ? "—" : asset.TargetType?.Name ?? "None", asset.targetType.ToString()), FocusType.Keyboard, EditorStyles.popup)) OpenType(this, field);
+                    GUI.enabled = browsingEnabled;
+                    if (uses is not null) {
+                        if (uses.Length is 0) HelpBoxUtility.Draw("No uses found.", MessageType.Info);
+                        else foreach (var use in uses) use.Draw();
+                    }
+                    GUI.enabled = browsingEnabled && !locked;
+                    tree.GetPropertyAtPath(asset is TransitionSingle ? nameof(TransitionSingle.transition) : nameof(TransitionPriorityList.priority))?.Draw(new GUIContent("Transition"));
+                } finally {
+                    tree.EndDraw();
                 }
-                GUI.enabled = !locked;
-                tree.GetPropertyAtPath(asset is TransitionSingle ? nameof(TransitionSingle.transition) : nameof(TransitionPriorityList.priority))?.Draw(new GUIContent("Transition"));
             } finally {
-                tree.EndDraw();
                 GUI.enabled = enabled;
             }
             foreach (var value in targets) DeferredSave.Request(value);

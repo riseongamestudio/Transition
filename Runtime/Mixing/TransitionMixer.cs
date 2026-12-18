@@ -708,7 +708,7 @@ namespace RiseOn.Transition {
             private void Recompute(object target) {
                 if (!isExternalReported && hasWritten && !areEqual(Access.Get(target), lastWritten)) {
                     var member = members[0];
-                    if (!isExternalReported) TransitionLog.Once(ref isExternalReported, $"{member.DeclaringType?.Name}.{member.Name} on {target} was changed outside RiseOn Transitions after a transition wrote it; the next write of the mix overwrites it. Use TransitionRest.Set to change its rest value.");
+                    if (!isExternalReported) TransitionLog.Once(ref isExternalReported, $"{member.DeclaringType?.Name}.{member.Name} on {target} was changed outside RiseOn Transition after a transition wrote it; the next write of the mix overwrites it. Use TransitionRest.Set to change its rest value.");
                 }
 
                 var sum = default(TransitionVelocity);

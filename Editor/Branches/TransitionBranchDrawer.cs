@@ -1,4 +1,5 @@
-﻿using RiseOn.Core.Editor;
+﻿using System;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -13,7 +14,10 @@ namespace RiseOn.Transition.Editor {
     /// When the path cannot be followed, the title is red and an error says why: none picked, a member missing on the way (renamed or removed since), or an end of another type.
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
-    internal sealed class TransitionBranchDrawer<T, U> : OdinValueDrawer<TransitionBranch<T, U>> where T : class where U : class {
+    internal sealed class TransitionBranchDrawer<T, U> : OdinValueDrawer<TransitionBranch<T, U>>, IDisposable where T : class where U : class {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
+
         private const float AddWidth = 18f;
         private const float TypeGap = 4f;
 
@@ -25,6 +29,7 @@ namespace RiseOn.Transition.Editor {
         private readonly SectionRows list = new();
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var path = ValueEntry.SmartValue.path;
             var error = FindError(path);
 
@@ -34,7 +39,7 @@ namespace RiseOn.Transition.Editor {
                 if (error is not null) HelpBoxUtility.Draw(error, MessageType.Error);
 
                 var nodes = Property.Children[nameof(TransitionBranch<T, U>.nodes)].Children[0];
-                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(Property) ? null : (from, to) => Move(this, from, to), TransitionAssetEditing.IsReadOnly(Property) ? null : (index) => Remove(this, index), marksFirstRow: true);
+                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(Property) ? null : MoveRequest(this), TransitionAssetEditing.IsReadOnly(Property) ? null : RemoveRequest(this), marksFirstRow: true);
             }
 
             SirenixEditorGUI.EndFadeGroup();
@@ -53,7 +58,8 @@ namespace RiseOn.Transition.Editor {
             }
 
             static void ShowAdd(TransitionBranchDrawer<T, U> @this, Rect button) {
-                NodeUtils.ShowAdd(button, typeof(U), true, make => NodeUtils.Run(@this.Property, () => NodeUtils.Add(@this.Property, value => (TransitionBranch<T, U>)value, make)));
+                var edit = @this.input.Capture(@this.Property);
+                NodeUtils.ShowAdd(button, typeof(U), true, make => edit( () => NodeUtils.Add(@this.Property, value => (TransitionBranch<T, U>)value, make)));
             }
 
             static string FindError(string path) {
@@ -66,12 +72,26 @@ namespace RiseOn.Transition.Editor {
                 return null;
             }
 
+            static Action<int, int> MoveRequest(TransitionBranchDrawer<T, U> @this) {
+            var revision = @this.input.Revision;
+            return (from, to) => {
+                if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
+            };
+            }
+
+            static Action<int> RemoveRequest(TransitionBranchDrawer<T, U> @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
+            }
+
             static void Move(TransitionBranchDrawer<T, U> @this, int from, int to) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, from, to));
+                @this.input.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, from, to));
             }
 
             static void Remove(TransitionBranchDrawer<T, U> @this, int index) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, index));
+                @this.input.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, index));
             }
         }
     }

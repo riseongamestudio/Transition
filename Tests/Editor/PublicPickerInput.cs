@@ -12,33 +12,17 @@ namespace RiseOn.Transition.Tests {
     internal static class PublicPickerInput {
         internal const double LivenessSeconds = 10;
 
-        internal static IEnumerator WaitForOpen(EditorWindow host) {
-            var deadline = EditorApplication.timeSinceStartup + LivenessSeconds;
-            while (!Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>().Any()) {
-                if (!host) Assert.Fail("Picker host closed before opening its popup. " + WindowState());
-                if (EditorApplication.timeSinceStartup >= deadline)
-                    Assert.Fail("Picker opening liveness deadline. " + WindowState());
-                host.Repaint();
-                EditorApplication.QueuePlayerLoopUpdate();
-                yield return null;
-            }
-        }
-
-        internal static IEnumerator Choose(string label) {
-            var original = Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>();
-            if (original.Length != 1)
-                Assert.Fail($"Expected one live picker for {label}, found {original.Length}. " + WindowState());
-            var picker = original[0];
+        internal static IEnumerator Choose(SinglePickerPanel panel, string label, Func<bool> completed) {
+            if (panel is null || !panel.Host || !panel.Controller) Assert.Fail("Expected one live owned production panel.");
+            var picker = panel.Controller;
             var deadline = EditorApplication.timeSinceStartup + LivenessSeconds;
             var submitted = false;
             while (EditorApplication.timeSinceStartup < deadline) {
-                if (!picker) {
-                    if (!submitted) Assert.Fail("Picker closed before receiving a choice: " + label + ". " + WindowState());
-                    yield break;
-                }
+                panel.AssertOwned();
+                if (!picker || !panel.Host) Assert.Fail("Owned picker panel closed before input completed.");
                 EditorApplication.QueuePlayerLoopUpdate();
-                foreach (var view in Resources.FindObjectsOfTypeAll<EditorWindow>()) view.Repaint();
-                if (submitted) { yield return null; continue; }
+                panel.Host.Repaint();
+                if (submitted) { Assert.That(completed(), Is.True, "The actual panel callback must finish the single click."); yield break; }
 
                 var search = picker.rootVisualElement.Q<ToolbarSearchField>();
                 if (search is not null && search.value != label) {
@@ -47,18 +31,18 @@ namespace RiseOn.Transition.Tests {
                     continue;
                 }
 
-                foreach (var window in Resources.FindObjectsOfTypeAll<EditorWindow>()) {
+                foreach (var window in new[] { panel.Host }) {
                     if (window.rootVisualElement.Q(className: "search-window__content") is null) continue;
                     foreach (var item in window.rootVisualElement.Query<Label>().ToList()) {
                         if (item.parent is not { } row || row.userData is not int || !Match(item.text, label)) continue;
                         var arrow = row.Q(className: "search-window__row-arrow");
                         if (arrow is not null && arrow.resolvedStyle.display is not DisplayStyle.None) continue;
-                        if (!row.visible || !row.enabledInHierarchy || row.panel is not { } panel) continue;
+                        if (!row.visible || !row.enabledInHierarchy || row.panel is not { } hitPanel) continue;
                         var point = item.worldBound.center;
                         // A dropdown lays out full rows while its native list window is
                         // still unfolding. Those rows cannot receive a real click yet.
                         if (!new Rect(Vector2.zero, window.position.size).Contains(point)) continue;
-                        var hit = panel.Pick(point);
+                        var hit = hitPanel.Pick(point);
                         if (hit is null || hit != row && !row.Contains(hit)) continue;
 
                         using var press = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, button = 0, clickCount = 1, mousePosition = point });

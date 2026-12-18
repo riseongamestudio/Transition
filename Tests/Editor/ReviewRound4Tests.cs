@@ -15,9 +15,7 @@ namespace RiseOn.Transition.Tests {
  [EditorResources]
  public sealed class ReviewRound4Tests {
   [TearDown] public void CloseTestWindows() {
-   foreach(var picker in Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>())picker.Close();
-   foreach(var window in Resources.FindObjectsOfTypeAll<Round4TreeWindow>())window.Close();
-   foreach(var window in Resources.FindObjectsOfTypeAll<AssetTestWindow>())window.Close();
+   // EditorResources owns only resources allocated by this leaf.
   }
 
   // These retained regressions exercise the shared picker/preset preflight.
@@ -29,30 +27,50 @@ namespace RiseOn.Transition.Tests {
    TransitionAssetEditing.AssignValues(property,"Apply Transition Value",index=>values[index]);
    return true;
   }
+
+  // Synthetic drag tests borrow global Editor drag state, including failure/iterator cleanup.
+  private sealed class DragState : IDisposable {
+   private readonly Object[] references=DragAndDrop.objectReferences;
+   private readonly string[] paths=DragAndDrop.paths;
+   private readonly DragAndDropVisualMode mode=DragAndDrop.visualMode;
+   private readonly int control=DragAndDrop.activeControlID;
+   private bool disposed;
+   internal DragState() { EditorResourcesAttribute.current?.Own(this); }
+   public void Dispose() {
+    if(disposed)return;
+    disposed=true;
+    DragAndDrop.objectReferences=references;
+    DragAndDrop.paths=paths;
+    DragAndDrop.visualMode=mode;
+    DragAndDrop.activeControlID=control;
+   }
+  }
   [UnityTest] public IEnumerator TypedTargetDropWithTwoComponents() {
+   using var dragState=new DragState();
    var go=EditorResourcesAttribute.Keep(new GameObject("Ambiguous"));var first=go.AddComponent<AssetTarget>();var second=go.AddComponent<AssetTarget>();
    var window=EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>());AssetTarget picked=null;bool changed=false;
    window.ExtraDraw=()=>{if(TargetFieldUtils.Draw<AssetTarget>(new Rect(8,8,300,22),null,out var value,onPicked: values=>{changed=true;picked=values[0] as AssetTarget;})){changed=true;picked=value[0] as AssetTarget;}};
    window.position=new Rect(50,50,340,150);window.ShowUtility();
    try {
     for(int i=0;i<12;i++)yield return null;
-    DragAndDrop.PrepareStartDrag();DragAndDrop.objectReferences=new Object[]{go};
+    DragAndDrop.paths=Array.Empty<string>();DragAndDrop.objectReferences=new Object[]{go};
     window.SendEvent(new Event{type=EventType.DragUpdated,mousePosition=new Vector2(40,16)});
     var mode=DragAndDrop.visualMode;
     LogAssert.Expect(LogType.Warning, "Cannot assign transition target: multiple matching components. Choose a component explicitly. Selection was not changed.");
     window.SendEvent(new Event{type=EventType.DragPerform,mousePosition=new Vector2(40,16)});
     Debug.Log($"R4_TYPED_DROP matches={go.GetComponents<AssetTarget>().Length} mode={mode} changed={changed} pickedFirst={picked==first} pickedSecond={picked==second}");
     Assert.That(changed,Is.False, "Ambiguous GameObject must be refused before Odin converts it.");Assert.That(picked,Is.Null);
-   }finally{DragAndDrop.objectReferences=Array.Empty<Object>();window.ExtraDraw=null;window.Close();Object.DestroyImmediate(go);}
+   }finally{window.ExtraDraw=null;window.Close();Object.DestroyImmediate(go);}
   }
-  [UnityTest] public IEnumerator CustomDragComparedWithDirectTransition() {
+  [UnityTest] public IEnumerator CustomDragCallbackComparedWithDirectTransition() {
+   using var dragState=new DragState();
    var go=EditorResourcesAttribute.Keep(new GameObject("Owner"));var host=go.AddComponent<DrawerAuditHost>();var component=go.AddComponent<AssetTarget>();host.assigned.Source=TransitionSource.Custom;
    using var tree=EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host));
    var window=EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<Round4TreeWindow>());window.Tree=tree;window.Path=nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.transition);window.position=new Rect(50,50,340,300);window.ShowUtility();
    try{
     foreach(var p in tree.EnumerateTree(true))p.State.Expanded=true;
     for(int i=0;i<16;i++){window.Repaint();yield return null;}
-    DragAndDrop.PrepareStartDrag();DragAndDrop.objectReferences=new Object[]{component};DragAndDrop.visualMode=DragAndDropVisualMode.None;
+    DragAndDrop.paths=Array.Empty<string>();DragAndDrop.objectReferences=new Object[]{component};DragAndDrop.visualMode=DragAndDropVisualMode.None;
     window.SendEvent(new Event{type=EventType.DragUpdated,mousePosition=window.Last.center});var direct=DragAndDrop.visualMode;
     window.Path=nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.assigned);
     for(int i=0;i<16;i++){window.Repaint();yield return null;}
@@ -61,20 +79,24 @@ namespace RiseOn.Transition.Tests {
     Debug.Log($"R4_CUSTOM_DRAG direct={direct} custom={custom} rect={window.Last}");
     Assert.That(direct,Is.EqualTo(DragAndDropVisualMode.Copy));Assert.That(custom,Is.EqualTo(DragAndDropVisualMode.Copy));
     Undo.IncrementCurrentGroup();
+    using var opening = new CapturedPicker<(Object Holder, Type Type)>();
     window.SendEvent(new Event{type=EventType.DragPerform,mousePosition=window.Last.center});
-    var picker=Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>().Single();
-    Assert.That(picker.position.width,Is.GreaterThan(0),"A drag picker needs a real field-width anchor before any input.");
-    yield return PublicPickerInput.Choose(nameof(AssetTarget));
+    Assert.That(opening.Opens, Is.EqualTo(1));
+    Assert.That(opening.Under.width, Is.GreaterThan(0), "The actual drag route supplies a field-width anchor.");
+    var choice = opening.Choices.Single(value => value.Value.Holder == component && value.Value.Type == typeof(AssetTarget));
+    Assert.That(host.assigned.Custom.Targets.Count, Is.Zero);
+    opening.Select(choice.Value);
+    Assert.That(host.assigned.Custom.Targets.Count, Is.Zero, "The production callback schedules mutation for repaint.");
     for(var i=0;i<12;i++){window.Repaint();yield return null;}
     Assert.That(host.assigned.Custom.Targets.Count,Is.EqualTo(1));
     Assert.That(((IUntypedTarget)host.assigned.Custom.Targets[0]).Object,Is.SameAs(component));
     Undo.FlushUndoRecordObjects();Undo.PerformUndo();
     for(var i=0;i<8;i++)yield return null;
     Assert.That(host.assigned.Custom.Targets.Count,Is.Zero);
-    foreach(var open in Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>())open.Close();
-   }finally{DragAndDrop.objectReferences=Array.Empty<Object>();foreach(var open in Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>())open.Close();window.Tree=null;window.Close();Object.DestroyImmediate(go);}
+   }finally{window.Tree=null;window.Close();Object.DestroyImmediate(go);}
   }
   [UnityTest] public IEnumerator RealTypedDrawerCountsEveryOwnerBeforeAnyConversion() {
+   using var dragState=new DragState();
    var first=EditorResourcesAttribute.Keep(new GameObject("First"));var a=first.AddComponent<DrawerAuditHost>();first.AddComponent<AssetTarget>();
    var second=EditorResourcesAttribute.Keep(new GameObject("Second"));var b=second.AddComponent<DrawerAuditHost>();second.AddComponent<AssetTarget>();second.AddComponent<AssetTarget>();
    a.noneTarget=new TransitionTarget<AssetTarget>(null);b.noneTarget=new TransitionTarget<AssetTarget>(null);
@@ -84,7 +106,7 @@ namespace RiseOn.Transition.Tests {
     for(var i=0;i<16;i++){window.Repaint();yield return null;}
     tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.noneTarget)).State.Expanded=false;
     for(var i=0;i<8;i++){window.Repaint();yield return null;}
-    DragAndDrop.PrepareStartDrag();DragAndDrop.objectReferences=new Object[]{first};DragAndDrop.visualMode=DragAndDropVisualMode.None;
+    DragAndDrop.paths=Array.Empty<string>();DragAndDrop.objectReferences=new Object[]{first};DragAndDrop.visualMode=DragAndDropVisualMode.None;
     var point=new Vector2(280,window.Last.y+9);
     window.SendEvent(new Event{type=EventType.DragUpdated,mousePosition=point});
     Assert.That(DragAndDrop.visualMode,Is.EqualTo(DragAndDropVisualMode.Rejected));
@@ -92,7 +114,7 @@ namespace RiseOn.Transition.Tests {
     window.SendEvent(new Event{type=EventType.DragPerform,mousePosition=point});
     for(var i=0;i<8;i++)yield return null;
     Assert.That(((IUntypedTarget)a.noneTarget).Object,Is.Null);Assert.That(((IUntypedTarget)b.noneTarget).Object,Is.Null);
-   }finally{DragAndDrop.objectReferences=Array.Empty<Object>();window.Tree=null;window.Close();Object.DestroyImmediate(first);Object.DestroyImmediate(second);}
+   }finally{window.Tree=null;window.Close();Object.DestroyImmediate(first);Object.DestroyImmediate(second);}
   }
   [Test] public void PerOwnerConversionRefusesAmbiguityAtomically() {
    var first=EditorResourcesAttribute.Keep(new GameObject("First"));var a=first.AddComponent<DrawerAuditHost>();first.AddComponent<AssetTarget>();
@@ -201,6 +223,7 @@ namespace RiseOn.Transition.Tests {
    Assert.That(JsonUtility.ToJson(target),Does.Contain(ReferenceJson(raw)));return target;
   }
   [UnityTest] public IEnumerator TypedDrawerWritesTheFullPreflightSelectionWithoutRemappingItsFirstResult() {
+   using var dragState=new DragState();
    var first=EditorResourcesAttribute.Keep(new GameObject("First"));var a=first.AddComponent<DrawerAuditHost>();var at=first.AddComponent<MeshRenderer>();
    var second=EditorResourcesAttribute.Keep(new GameObject("Second"));var b=second.AddComponent<DrawerAuditHost>();var bt=second.AddComponent<SkinnedMeshRenderer>();
    a.noneTarget=new TransitionTarget<Renderer>(null);b.noneTarget=new TransitionTarget<Renderer>(null);
@@ -210,7 +233,7 @@ namespace RiseOn.Transition.Tests {
     for(var i=0;i<16;i++){window.Repaint();yield return null;}
     tree.GetPropertyAtPath(nameof(RiseOn.Transition.TestFixtures.DrawerAuditHost.noneTarget)).State.Expanded=false;
     for(var i=0;i<8;i++){window.Repaint();yield return null;}
-    DragAndDrop.PrepareStartDrag();DragAndDrop.objectReferences=new Object[]{first};DragAndDrop.visualMode=DragAndDropVisualMode.None;
+    DragAndDrop.paths=Array.Empty<string>();DragAndDrop.objectReferences=new Object[]{first};DragAndDrop.visualMode=DragAndDropVisualMode.None;
     var point=new Vector2(280,window.Last.y+9);Undo.IncrementCurrentGroup();
     window.SendEvent(new Event{type=EventType.DragUpdated,mousePosition=point});Assert.That(DragAndDrop.visualMode,Is.EqualTo(DragAndDropVisualMode.Copy));
     window.SendEvent(new Event{type=EventType.DragPerform,mousePosition=point});
@@ -218,7 +241,7 @@ namespace RiseOn.Transition.Tests {
     Assert.That(((IUntypedTarget)a.noneTarget).Object,Is.SameAs(at));Assert.That(((IUntypedTarget)b.noneTarget).Object,Is.SameAs(bt));
     Undo.FlushUndoRecordObjects();Undo.PerformUndo();tree.UpdateTree();
     Assert.That(((IUntypedTarget)a.noneTarget).Object,Is.Null);Assert.That(((IUntypedTarget)b.noneTarget).Object,Is.Null);
-   }finally{DragAndDrop.objectReferences=Array.Empty<Object>();window.Tree=null;window.Close();Object.DestroyImmediate(first);Object.DestroyImmediate(second);}
+   }finally{window.Tree=null;window.Close();Object.DestroyImmediate(first);Object.DestroyImmediate(second);}
   }
   [Test] public void NestedRetargetLossIsCounted() {
    var single=EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<TransitionSingle>());

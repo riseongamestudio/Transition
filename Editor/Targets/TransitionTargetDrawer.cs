@@ -17,7 +17,10 @@ namespace RiseOn.Transition.Editor {
     /// Its context menu changes <typeparamref name="T"/>, which drops the nodes, as they were set up for the type it had, and saves or applies a preset.
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
-    internal sealed class TransitionTargetDrawer<T> : OdinValueDrawer<TransitionTarget<T>>, IDefinesGenericMenuItems where T : class {
+    internal sealed class TransitionTargetDrawer<T> : OdinValueDrawer<TransitionTarget<T>>, IDefinesGenericMenuItems, IDisposable where T : class {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
+
         private const float AddWidth = 18f;
 
         private static GUIStyle placeholderStyle;
@@ -28,6 +31,7 @@ namespace RiseOn.Transition.Editor {
         private Action<Rect> pendingWindow;
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             DrawHeader(this);
             OpenPendingWindow(this);
 
@@ -35,7 +39,7 @@ namespace RiseOn.Transition.Editor {
                 // The row keeps a margin of 2 below it; this makes it the item's padding, so the nodes sit as far from the row as from the item's edges.
                 GUILayout.Space(1f);
                 var nodes = Property.Children[nameof(TransitionTarget<T>.nodes)].Children[0];
-                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "Press + to add a property or a branch.", (from, to) => Move(this, from, to), (index) => Remove(this, index), marksFirstRow: true);
+                list.Draw(nodes.Children.Count, i => nodes.Children[i].Draw(GUIContent.none), "Press + to add a property or a branch.", MoveRequest(this), RemoveRequest(this), marksFirstRow: true);
             }
 
             SirenixEditorGUI.EndFadeGroup();
@@ -72,7 +76,7 @@ namespace RiseOn.Transition.Editor {
                 var mixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = Enumerable.Range(0, label.ValueEntry.ValueCount).Select(i => label.ValueEntry.WeakValues[i]).Distinct().Skip(1).Any();
                 var text = EditorGUI.TextField(rect, (string)label.ValueEntry.WeakSmartValue);
-                if (EditorGUI.EndChangeCheck()) NodeUtils.Run(@this.Property, () => {
+                if (EditorGUI.EndChangeCheck()) @this.input.Run(@this.Property, () => {
                     TransitionGraphEditing.Prepare(@this.Property, "Change Transition Label");
                     for (var i = 0; i < label.ValueEntry.ValueCount; i++) label.ValueEntry.WeakValues[i] = text;
                     label.ValueEntry.WeakValues.ForceMarkDirty();
@@ -98,13 +102,9 @@ namespace RiseOn.Transition.Editor {
 
                 var mixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = @this.SelectedValues().Select(value => value is null ? null : ((IUntypedTarget)value).Object).Distinct().Skip(1).Any();
-                Action<UnityEngine.Object[]> onPicked = values => NodeUtils.Run(@this.Property, () => TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Target", index => {
-                    var copy = PresetUtils.Copy(@this.ValueEntry.Values[index]);
-                    ((IUntypedTarget)copy).Object = values[index];
-                    return copy;
-                }));
+                Action<UnityEngine.Object[]> onPicked = ObjectPicked(@this);
                 if (TargetFieldUtils.Draw<T>(rect, ((IUntypedTarget)@this.ValueEntry.SmartValue).Object, out var mapped, property: @this.Property, onPicked: onPicked)) {
-                    if (mapped is not null) NodeUtils.Run(@this.Property, () => TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Target", index => {
+                    if (mapped is not null) @this.input.Run(@this.Property, () => TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Target", index => {
                         var copy = PresetUtils.Copy(@this.ValueEntry.Values[index]);
                         ((IUntypedTarget)copy).Object = mapped[index];
                         return copy;
@@ -121,7 +121,8 @@ namespace RiseOn.Transition.Editor {
 
             // The node to add, or None first, for a node to set up later; closing the window adds nothing.
             static void ShowAdd(TransitionTargetDrawer<T> @this, Rect button) {
-                NodeUtils.ShowAdd(button, typeof(T), true, make => NodeUtils.Run(@this.Property, () => NodeUtils.Add(@this.Property, value => (TransitionTarget<T>)value, make)));
+                var edit = @this.input.Capture(@this.Property);
+                NodeUtils.ShowAdd(button, typeof(T), true, make => edit( () => NodeUtils.Add(@this.Property, value => (TransitionTarget<T>)value, make)));
             }
 
             static void OpenPendingWindow(TransitionTargetDrawer<T> @this) {
@@ -132,13 +133,36 @@ namespace RiseOn.Transition.Editor {
                 open(@this.headerRect);
             }
 
+            static Action<int, int> MoveRequest(TransitionTargetDrawer<T> @this) {
+            var revision = @this.input.Revision;
+            return (from, to) => {
+                if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
+            };
+            }
+
+            static Action<int> RemoveRequest(TransitionTargetDrawer<T> @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
+            }
+
             static void Move(TransitionTargetDrawer<T> @this, int from, int to) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionTarget<T>)value).nodes, from, to));
+                @this.input.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionTarget<T>)value).nodes, from, to));
             }
 
             static void Remove(TransitionTargetDrawer<T> @this, int index) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionTarget<T>)value).nodes, index));
+                @this.input.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionTarget<T>)value).nodes, index));
             }
+        }
+
+        internal static Action<UnityEngine.Object[]> ObjectPicked(TransitionTargetDrawer<T> @this) {
+            var edit = @this.input.Capture(@this.Property);
+            return values => edit( () => TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Target", index => {
+            var copy = PresetUtils.Copy(@this.ValueEntry.Values[index]);
+            ((IUntypedTarget)copy).Object = values[index];
+            return copy;
+        }));
         }
 
         private System.Collections.Generic.IEnumerable<TransitionTarget<T>> SelectedValues() => Enumerable.Range(0, ValueEntry.ValueCount).Select(index => ValueEntry.Values[index]);
@@ -195,7 +219,8 @@ namespace RiseOn.Transition.Editor {
                 var choices = (retain ? TargetTypeUtils.ListReplaceChoices(@this.ValueEntry.SmartValue) : TargetTypeUtils.ListChoices(source is Component component ? component.gameObject : source, string.Empty))
                     .Select(choice => new SearchChoice<(UnityEngine.Object Holder, Type Type)>(choice.Path, choice.Value,
                         Reason(@this, choice.Value, retain), choice.Icon, choice.LabelSearch, choice.FolderIcon));
-                ChoiceSearchWindow.Open(under, retain ? "Replace Type" : "Change Type", choices, choice => NodeUtils.Run(@this.Property, () => {
+                var edit = @this.input.Capture(@this.Property);
+                PickerOpening.Open(under, retain ? "Replace Type" : "Change Type", choices, choice => edit( () => {
                     @this.ChangeType(choice.Type, choice.Holder, retain);
                 }));
             }
@@ -218,7 +243,8 @@ namespace RiseOn.Transition.Editor {
                 var choices = PresetUtils.Find<TransitionTargetPreset>()
                     .Where(preset => preset.target is not null && preset.target.TargetType.IsAssignableFrom(typeof(T)))
                     .Select(preset => new SearchChoice<TransitionTargetPreset>(preset.name, preset));
-                ChoiceSearchWindow.Open(under, "Preset", choices, (TransitionTargetPreset preset) => NodeUtils.Run(@this.Property, () => Apply(@this, preset)));
+                var edit = @this.input.Capture(@this.Property);
+                PickerOpening.Open(under, "Preset", choices, (TransitionTargetPreset preset) => edit( () => Apply(@this, preset)));
 
                 // The preset's nodes replace the target's; set up for T or a base of it, they take a T as they are.
                 static void Apply(TransitionTargetDrawer<T> @this, TransitionTargetPreset preset) {

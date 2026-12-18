@@ -9,20 +9,26 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Transition.Editor {
-    internal sealed class AssignedTransitionDrawer : OdinValueDrawer<AssignedTransition> {
+    internal sealed class AssignedTransitionDrawer : OdinValueDrawer<AssignedTransition>, IDisposable {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
         protected override void DrawPropertyLayout(GUIContent label) {
-            TransitionFieldDrawing.Draw(Property, label, null, true);
+            input.Update(Property);
+            TransitionFieldDrawing.Draw(Property, label, null, true, input);
         }
     }
 
-    internal sealed class SuppliedTransitionDrawer<T> : OdinValueDrawer<SuppliedTransition<T>> where T : class {
+    internal sealed class SuppliedTransitionDrawer<T> : OdinValueDrawer<SuppliedTransition<T>>, IDisposable where T : class {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
         protected override void DrawPropertyLayout(GUIContent label) {
-            TransitionFieldDrawing.Draw(Property, label, typeof(T), false);
+            input.Update(Property);
+            TransitionFieldDrawing.Draw(Property, label, typeof(T), false, input);
         }
     }
 
     internal static class TransitionFieldDrawing {
-        internal static void Draw(InspectorProperty property, GUIContent label, Type supplied, bool assigned) {
+        internal static void Draw(InspectorProperty property, GUIContent label, Type supplied, bool assigned, TransitionInput input) {
             var eventType = Event.current.type;
             var source = property.Children[nameof(AssignedTransition.source)];
             var customProperty = property.Children[nameof(AssignedTransition.custom)];
@@ -32,25 +38,27 @@ namespace RiseOn.Transition.Editor {
                 if (add is not null && section.Button(0, SdfIconType.Plus, assigned ? "Add target" : "Add priority item")) add(section.ButtonRect(0));
                 var mixedSource = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = ValuesDiffer(source);
-                ChoiceFieldUtility.Enum(section.BarValue, (TransitionSource)source.ValueEntry.WeakSmartValue, picked => SetSource(property, (TransitionSource)picked));
+                ChoiceFieldUtility.Enum(section.BarValue, (TransitionSource)source.ValueEntry.WeakSmartValue, SourcePicked(property, input));
                 EditorGUI.showMixedValue = mixedSource;
                 if (section.Open) {
                 if ((TransitionSource)source.ValueEntry.WeakSmartValue is TransitionSource.Asset) {
-                    EditorGUI.indentLevel++;
-                    var assetProperty = property.Children[nameof(AssignedTransition.asset)];
-                    var current = assetProperty.ValueEntry.WeakSmartValue as TransitionAsset;
-                    var row = EditorGUILayout.GetControlRect();
-                    // An explicit control ID paints the prefix before the object field suppresses its native title.
-                    var field = EditorGUI.PrefixLabel(row, GUIUtility.GetControlID(FocusType.Passive), new GUIContent("Asset"));
-                    var mixed = EditorGUI.showMixedValue;
-                    EditorGUI.showMixedValue = assetProperty.ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict || ValuesDiffer(assetProperty);
-                    TransitionAssetPicker.ObjectField(field, current, assigned ? typeof(TransitionSingle) : typeof(TransitionAsset), value => NodeUtils.Run(property, () => AssignAsset(property, value as TransitionAsset, assigned)),
-                        rect => TransitionAssetPicker.Open(rect, supplied, assigned, value => AssignAsset(property, value, assigned)),
-                        value => value is TransitionAsset asset && TransitionAssetPicker.Compatible(asset, supplied, assigned) ? asset : null,
-                        current?.TargetType?.FullName, TransitionPriorityDrawer.Missing(assetProperty));
-                    EditorGUI.showMixedValue = mixed;
-                    if (assigned) DrawTarget(property, current as TransitionSingle);
-                    EditorGUI.indentLevel--;
+                    var previousIndent = EditorGUI.indentLevel;
+                    try {
+                        EditorGUI.indentLevel = previousIndent + 1;
+                        var assetProperty = property.Children[nameof(AssignedTransition.asset)];
+                        var current = assetProperty.ValueEntry.WeakSmartValue as TransitionAsset;
+                        var row = EditorGUILayout.GetControlRect();
+                        // An explicit control ID paints the prefix before the object field suppresses its native title.
+                        var field = EditorGUI.PrefixLabel(row, GUIUtility.GetControlID(FocusType.Passive), new GUIContent("Asset"));
+                        var mixed = EditorGUI.showMixedValue;
+                        EditorGUI.showMixedValue = assetProperty.ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict || ValuesDiffer(assetProperty);
+                        TransitionAssetPicker.ObjectField(field, current, assigned ? typeof(TransitionSingle) : typeof(TransitionAsset), value => input.Run(property, () => AssignAsset(property, value as TransitionAsset, assigned)),
+                            rect => OpenAsset(property, supplied, assigned, rect, input),
+                            value => value is TransitionAsset asset && TransitionAssetPicker.Compatible(asset, supplied, assigned) ? asset : null,
+                            current?.TargetType?.FullName, TransitionPriorityDrawer.Missing(assetProperty));
+                        EditorGUI.showMixedValue = mixed;
+                        if (assigned) DrawTarget(property, current as TransitionSingle, input);
+                    } finally { EditorGUI.indentLevel = previousIndent; }
                 } else {
                     var custom = property.Children[nameof(AssignedTransition.custom)];
                     var empty = assigned ? ((AssignedTransition)property.ValueEntry.WeakSmartValue).Custom.Targets.Count is 0 : ((TransitionPriority)custom.ValueEntry.WeakSmartValue).Items.Count is 0;
@@ -61,17 +69,15 @@ namespace RiseOn.Transition.Editor {
             }
             if (assigned && isCustom) customProperty.Context.GetGlobal<Action<EventType, Rect>>("Transition.Drop", (Action<EventType, Rect>)null).Value?.Invoke(eventType, GUILayoutUtility.GetLastRect());
 
-            static void DrawTarget(InspectorProperty property, TransitionSingle asset) {
+            static void DrawTarget(InspectorProperty property, TransitionSingle asset, TransitionInput input) {
                 var target = property.Children[nameof(AssignedTransition.target)];
                 var owner = property.Tree.WeakTargets[0] as Object;
                 var row = EditorGUILayout.GetControlRect();
                 var field = EditorGUI.PrefixLabel(row, GUIUtility.GetControlID(FocusType.Passive), new GUIContent("Target"));
                 var mixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = ValuesDiffer(target);
-                TransitionAssetPicker.ObjectField(field, target.ValueEntry.WeakSmartValue as Object, typeof(Object), value => NodeUtils.Run(property, () => SetTarget(property, value)), rect => {
-                    var choices = TransitionAssetPicker.Targets(owner, asset?.TargetType).Select(choice => choice.IsNone || property.Tree.WeakTargets.OfType<Object>().All(other => MapTarget(owner, other, choice.Value)) ? choice : new SearchChoice<Object>(choice.Path, choice.Value, "No matching object under every selected owner", choice.Icon)).ToArray();
-                    if (choices.Length is 1) choices = choices.Append(new SearchChoice<Object>($"No object under {owner?.name ?? "owner"} is {asset?.TargetType?.Name ?? "the selected type"}", null, "No matching target")).ToArray();
-                    ChoiceSearchWindow.Open(rect, "Target", choices, value => SetTarget(property, value));
+                TransitionAssetPicker.ObjectField(field, target.ValueEntry.WeakSmartValue as Object, typeof(Object), value => input.Run(property, () => SetTarget(property, value)), rect => {
+                    OpenTarget(property, asset, rect, input);
                 }, value => {
                     return MapSelection(property, value, null, Event.current.type is not EventType.DragUpdated) is not null ? value : null;
                 }, asset?.TargetType?.FullName, TransitionPriorityDrawer.Missing(target));
@@ -79,6 +85,25 @@ namespace RiseOn.Transition.Editor {
             }
 
             static bool ValuesDiffer(InspectorProperty property) => Enumerable.Range(0, property.ValueEntry.ValueCount).Select(i => property.ValueEntry.WeakValues[i]).Distinct().Skip(1).Any();
+        }
+
+        internal static Action<Enum> SourcePicked(InspectorProperty property, TransitionInput input) {
+            var edit = input.Capture(property);
+            return picked => edit(() => SetSource(property, (TransitionSource)picked));
+        }
+
+        internal static void OpenAsset(InspectorProperty property, Type supplied, bool assigned, Rect rect, TransitionInput input) {
+            var edit = input.Capture(property);
+            var revision = input.Revision;
+            TransitionAssetPicker.Open(rect, supplied, assigned, value => edit(() => AssignAsset(property, value, assigned)), canPick: () => input.CanEdit(property, revision));
+        }
+
+        internal static void OpenTarget(InspectorProperty property, TransitionSingle asset, Rect rect, TransitionInput input) {
+            var edit = input.Capture(property);
+            var owner = property.Tree.WeakTargets[0] as Object;
+            var choices = TransitionAssetPicker.Targets(owner, asset?.TargetType).Select(choice => choice.IsNone || property.Tree.WeakTargets.OfType<Object>().All(other => MapTarget(owner, other, choice.Value)) ? choice : new SearchChoice<Object>(choice.Path, choice.Value, "No matching object under every selected owner", choice.Icon)).ToArray();
+            if (choices.Length is 1) choices = choices.Append(new SearchChoice<Object>($"No object under {owner?.name ?? "owner"} is {asset?.TargetType?.Name ?? "the selected type"}", null, "No matching target")).ToArray();
+            PickerOpening.Open(rect, "Target", choices, value => edit(() => SetTarget(property, value)));
         }
 
         internal static void SetSource(InspectorProperty property, TransitionSource source) {

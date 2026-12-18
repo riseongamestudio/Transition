@@ -95,7 +95,7 @@ namespace RiseOn.Transition.Editor {
                 }
                 if (reason is null) continue;
                 scenes.Remove(path);
-                throw new BuildFailedException($"RiseOn Transitions cannot verify final Player scene '{path}': {reason}. Rebuild the Player with a clean build cache to rerun scene processors; the source scene cannot reconstruct their final output.");
+                throw new BuildFailedException($"RiseOn Transition cannot verify final Player scene '{path}': {reason}. Rebuild the Player with a clean build cache to rerun scene processors; the source scene cannot reconstruct their final output.");
             }
         }
 
@@ -108,7 +108,7 @@ namespace RiseOn.Transition.Editor {
                 foreach (var path in PlayerGraph.UsePaths(paths)) {
                     if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(SceneAsset)) {
                         if (build && includeScenes && scenes.ContainsKey(path)) continue;
-                        if (build) throw new BuildFailedException($"RiseOn Transitions cannot read final built scene '{path}'. Rebuild its Player or Addressables content to produce a processed-scene journal; reading its source would lose scene processor changes.");
+                        if (build) throw new BuildFailedException($"RiseOn Transition cannot read final built scene '{path}'. Rebuild its Player or Addressables content to produce a processed-scene journal; reading its source would lose scene processor changes.");
                         var scene = EditorSceneManager.OpenPreviewScene(path);
                         try {
                             members.UnionWith(ReadScene(scene, warned));
@@ -130,7 +130,7 @@ namespace RiseOn.Transition.Editor {
             var assets = memberAssets.Where(pair => (pair.Member as Type ?? pair.Member.DeclaringType).Assembly.GetName().Name == assembly && pair.Member.Name == member).Select(pair => pair.Asset).Distinct(StringComparer.Ordinal).ToArray();
             if (assets.Length is 0) assets = new[] { assembly + ".dll" };
             foreach (var asset in assets) {
-                if (buildWarnings.Add(asset)) Debug.LogWarning($"RiseOn Transitions could not preserve member '{member}' in asset '{asset}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
+                if (buildWarnings.Add(asset)) Debug.LogWarning($"RiseOn Transition could not preserve member '{member}' in asset '{asset}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
             }
         }
 
@@ -149,7 +149,7 @@ namespace RiseOn.Transition.Editor {
         internal static void WarnPayload(Type payload) {
             if (!il2cpp || !payload.IsGenericType || UnresolvableAssembly(payload) is not { } assembly) return;
             foreach (var asset in memberAssets.Where(pair => pair.Member == payload).Select(pair => pair.Asset).Distinct(StringComparer.Ordinal)) {
-                if (buildWarnings.Add(asset)) Debug.LogWarning($"RiseOn Transitions cannot make Unity's IL2CPP runtime deserialize closed generic payload '{payload}' in asset '{asset}': Unity cannot look up a generic type with a '[', ']', '+', '=' or '`' in the name of assembly '{assembly}', even when all code is preserved.");
+                if (buildWarnings.Add(asset)) Debug.LogWarning($"RiseOn Transition cannot make Unity's IL2CPP runtime deserialize closed generic payload '{payload}' in asset '{asset}': Unity cannot look up a generic type with a '[', ']', '+', '=' or '`' in the name of assembly '{assembly}', even when all code is preserved.");
             }
 
             static string UnresolvableAssembly(Type type) {
@@ -173,15 +173,11 @@ namespace RiseOn.Transition.Editor {
 
         private static void ReadObjects(IEnumerable<Object> roots, string path, HashSet<MemberInfo> members, HashSet<string> warned) {
             var pending = new Queue<(Object Object, bool Payload)>();
-            var visited = new Dictionary<ObjectId, bool>();
+            var visited = new Dictionary<UnityEngine.EntityId, bool>();
             foreach (var root in roots) Enqueue(root, pending);
             while (pending.TryDequeue(out var item)) {
                 var host = item.Object;
-#if UNITY_6000_7_OR_NEWER
                 var id = host.GetEntityId();
-#else
-                var id = host.GetInstanceID();
-#endif
                 if (visited.TryGetValue(id, out var payload) && (payload || !item.Payload)) continue;
                 visited[id] = item.Payload;
                 if (host is GameObject gameObject) {
@@ -259,7 +255,7 @@ namespace RiseOn.Transition.Editor {
                 }
 
                 static void Warn(string path, HashSet<string> warned, string reason) {
-                    if (warned.Add(path)) Debug.LogWarning($"RiseOn Transitions skipped a node in asset '{path}': {reason}.");
+                    if (warned.Add(path)) Debug.LogWarning($"RiseOn Transition skipped a node in asset '{path}': {reason}.");
                 }
             }
         }

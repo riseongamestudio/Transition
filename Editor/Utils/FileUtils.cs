@@ -47,7 +47,7 @@ namespace RiseOn.Transition.Editor {
                     WriteAtomic(fallback, text);
                     return fallback;
                 } catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) {
-                    throw new BuildFailedException($"RiseOn Transitions cannot write linker input to '{path}' or '{fallback}': {failure.Message}");
+                    throw new BuildFailedException($"RiseOn Transition cannot write linker input to '{path}' or '{fallback}': {failure.Message}");
                 }
             }
         }

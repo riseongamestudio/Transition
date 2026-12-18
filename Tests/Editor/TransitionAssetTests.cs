@@ -239,11 +239,7 @@ namespace RiseOn.Transition.Tests {
             Assert.That(TransitionUses.Scan(new[] { Folder + "/Use.prefab" }).Single().Blocking, Is.True);
             using var serialized = EditorResourcesAttribute.Serialized(reloaded); var reference = serialized.FindProperty(nameof(AssetUseHost.assigned) + "." + nameof(AssignedTransition.asset));
             Assert.That(reference.objectReferenceValue, Is.Null);
-#if UNITY_6000_7_OR_NEWER
             Assert.That(EntityId.ToULong(reference.objectReferenceEntityIdValue), Is.Not.Zero);
-#else
-            Assert.That(reference.objectReferenceInstanceIDValue, Is.Not.Zero);
-#endif
             LogAssert.Expect(LogType.Error, new Regex("Missing Single asset"));
             using var one = reloaded.assigned.Begin(reloaded); using var two = reloaded.assigned.Begin(reloaded); one.Apply(0); two.Apply(0);
             LogAssert.NoUnexpectedReceived();

@@ -36,7 +36,7 @@ namespace RiseOn.Transition.Tests {
             };
             var transitionContent = new[] {
                 ("Overview", "com.riseon.transition"),
-                ("Requirements", "Unity 6000.3"),
+                ("Requirements", "Unity 6000.7.0f1"),
                 ("Requirements", "com.riseon.core"),
                 ("Installation", "riseon:self-install"),
                 ("Quick start", "Apply(progress)"),
@@ -65,12 +65,13 @@ namespace RiseOn.Transition.Tests {
                 ("License", "LICENSE.md")
             });
 
-            var movedRequirement = transitionText.Replace("- Unity 6000.3.", "")
-                .Replace("## Components", "## Components\n\n- Unity 6000.3.");
+            var movedRequirement = transitionText.Replace("- Unity 6000.7.0f1.", "")
+                .Replace("## Components", "## Components\n\n- Unity 6000.7.0f1.");
             Assert.Throws<AssertionException>(() => AssertRootReadme(movedRequirement, transitionOrder, transitionContent));
             var wrongContents = transitionText.Replace("- [Overview](#overview)", "- [Requirements](#requirements)");
             Assert.Throws<AssertionException>(() => AssertRootReadme(wrongContents, transitionOrder, transitionContent));
             TestContext.Out.WriteLine("Controls rejected: requirement moved to Components; Contents order differs from body.");
+
             static void AssertRootReadme(string text, string[] expectedOrder, (string heading, string content)[] content) {
                 var headings = Regex.Matches(text, @"(?m)^## ([^\r\n]+)")
                     .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
@@ -92,5 +93,6 @@ namespace RiseOn.Transition.Tests {
                 }
             }
         }
+
     }
 }

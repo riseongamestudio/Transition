@@ -20,11 +20,11 @@
 
 ## Requirements
 
-- Unity 6000.3.
+- Unity 6000.7.0f1.
 - Odin Inspector installed in the project.
-- `com.riseon.serialization` 4.0.0.
-- `com.riseon.core` 7.0.0 and `com.riseon.core.litmotion` 3.0.0.
-- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.0.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
+- `com.riseon.serialization` 5.0.0.
+- `com.riseon.core` 8.0.0 and `com.riseon.core.litmotion` 4.0.0.
+- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.7.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
 
 ## Installation
 
@@ -74,9 +74,10 @@ See [CHANGELOG.md](CHANGELOG.md).
 ### Migration
 
 Version 2.0.0 changes the package, namespace and assembly identity. Read the breaking-rename and saved-data instructions in [CHANGELOG.md](CHANGELOG.md) before replacing the old package. Back up consumer assets and saves; no compatibility aliases or automatic serialized-type migration are provided.
+
 ## Development
 
-Run the package checks from `CONTRIBUTING.md`. Tests use public Unity, Odin and Utils APIs; no reflection accesses Unity, Odin or Utility internals.
+Run the package checks from [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Production uses the declared Core 8.0.0 picker APIs. The hosted test helper reflects private Core content-building members; this test-only ABI is not a supported extension API. See [Tests/README.md](Tests/README.md) for test setup and GUI requirements.
 
 ## License
 

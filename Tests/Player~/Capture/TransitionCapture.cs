@@ -63,15 +63,22 @@ namespace RiseOn.Transition.Tests {
         }
 
         internal static string ThemeMarkerPath => ThemeMarker;
-        internal static void RestoreThemeMarkerForTests() => RestoreThemeMarker();
+        internal static void RestoreThemeMarkerForTests(string path, Action<int> setSkin, Action deleteSkin) => RestoreThemeMarker(path, setSkin, deleteSkin);
 
-        [InitializeOnLoadMethod]
         private static void RestoreThemeMarker() {
-            if (!File.Exists(ThemeMarker)) return;
-            var parts = File.ReadAllText(ThemeMarker).Split(':');
+            RestoreThemeMarker(ThemeMarker, value => EditorPrefs.SetInt("UserSkin", value), () => EditorPrefs.DeleteKey("UserSkin"));
+        }
+
+        // Called explicitly by the manual capture transaction. Importing this helper must
+        // never restore an account preference left by another Editor/capture process.
+        private static void RestoreThemeMarker(string path, Action<int> setSkin, Action deleteSkin) {
+            if (!File.Exists(path)) return;
+            var parts = File.ReadAllText(path).Split(':');
             if (parts.Length != 2) throw new InvalidDataException("Corrupt theme marker");
-            if (bool.Parse(parts[0])) EditorPrefs.SetInt("UserSkin", int.Parse(parts[1])); else EditorPrefs.DeleteKey("UserSkin");
-            File.Delete(ThemeMarker);
+            var had = bool.Parse(parts[0]);
+            var value = int.Parse(parts[1]);
+            if (had) setSkin(value); else deleteSkin();
+            File.Delete(path);
             Debug.Log("F_THEME_MARKER_RESTORED");
         }
 

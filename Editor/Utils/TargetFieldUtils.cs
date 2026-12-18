@@ -38,7 +38,7 @@ namespace RiseOn.Transition.Editor {
                 evt.Use();
                 var owner = property.Tree.WeakTargets.OfType<Object>().FirstOrDefault();
                 var choices = TransitionAssetPicker.Targets(owner, typeof(T));
-                ChoiceSearchWindow.Open(rect, typeof(T).Name, choices, value => {
+                PickerOpening.Open(rect, typeof(T).Name, choices, value => {
                     var accepted = Resolve(value, true);
                     if (accepted is not null) onPicked(accepted);
                 }, selected: current, search: true);
@@ -66,7 +66,7 @@ namespace RiseOn.Transition.Editor {
 
             EditorGUI.BeginChangeCheck();
             GUI.SetNextControlName(controlName);
-            var field = SirenixEditorFields.UnityObjectField(rect, current, typeof(Object), true);
+            var field = PickerOpening.NativeField(rect, current);
             GUI.contentColor = contentColor;
             if (isRetitled) DrawTitle(whole, current, prefix);
 

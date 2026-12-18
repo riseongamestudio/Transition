@@ -9,7 +9,10 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Transition.Editor {
-    internal sealed class TransitionPriorityDrawer : OdinValueDrawer<TransitionPriority> {
+    internal sealed class TransitionPriorityDrawer : OdinValueDrawer<TransitionPriority>, IDisposable {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
+        internal static bool ShowFoldoutArrow(int sharedCount) => sharedCount > 0;
         private readonly SectionRows rows = new();
         private int selected = -1;
         private int expandedWarning = -1;
@@ -19,6 +22,7 @@ namespace RiseOn.Transition.Editor {
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var priority = ValueEntry.SmartValue;
             if (priority is null) return;
             var locked = TransitionAssetEditing.IsReadOnly(Property);
@@ -34,20 +38,19 @@ namespace RiseOn.Transition.Editor {
                 return;
             }
 
-            GUI.enabled = true;
-            using (var section = Section.Foldout(Property, label?.text ?? "Priority list", buttons: locked ? 0 : 1, padded: false)) {
-                GUI.enabled = wasEnabled;
-                if (!locked && section.Button(0, SdfIconType.Plus, "Add priority item")) AddItem(this);
-                if (section.Open) rows.Draw(count, index => DrawItem(this, priority, locked, wasEnabled, index), "Nothing animates. Press + to add a rule.", locked ? null : move, locked ? null : remove, marksFirstRow: true, isSelected: i => i == selected, select: (i, _) => selected = i);
-            }
-            GUI.enabled = wasEnabled;
+            try {
+                GUI.enabled = locked ? TransitionAssetEditor.BrowsingEnabled(Property) : wasEnabled;
+                using (var section = Section.Foldout(Property, label?.text ?? "Priority list", buttons: locked ? 0 : 1, padded: false, showArrow: ShowFoldoutArrow(count))) {
+                    GUI.enabled = wasEnabled;
+                    if (!locked && section.Button(0, SdfIconType.Plus, "Add priority item")) AddItem(this);
+                    if (section.Open) rows.Draw(count, index => DrawItem(this, priority, locked, wasEnabled, index), "Nothing animates. Press + to add a rule.", locked ? null : move, locked ? null : remove, marksFirstRow: true, isSelected: i => i == selected, select: (i, _) => selected = i);
+                }
+            } finally { GUI.enabled = wasEnabled; }
 
 
 
 
-            static void ChangeItem(TransitionPriorityDrawer drawer, int index, string label, Action<TransitionPriorityItem> action) => Change(drawer, label, value => {
-                if (index is >= 0 && index < value.items.Count) action(value.items[index] ??= new TransitionPriorityItem());
-            });
+
 
 
 
@@ -95,26 +98,25 @@ namespace RiseOn.Transition.Editor {
                         item.TargetType?.FullName, Missing(property.Children[nameof(TransitionPriorityItem.asset)]), item.TargetType?.Name);
                     EditorGUI.showMixedValue = mixed;
                 } else {
-                    GUI.enabled = true;
-                    var title = "Inline · " + (item.TargetType?.Name ?? "None");
-                    var previous = property.State.Expanded;
-                    var alt = Event.current.alt;
-                    property.State.Expanded = EditorGUI.Foldout(InspectorRects.Draw(row), previous, title, true, EditorStyles.foldout);
-                    if (alt && previous != property.State.Expanded) Section.SetExpandedRecursively(property, property.State.Expanded);
-                    GUI.enabled = wasEnabled;
+                    try {
+                        GUI.enabled = locked ? TransitionAssetEditor.BrowsingEnabled(property) : wasEnabled;
+                        var title = "Inline · " + (item.TargetType?.Name ?? "None");
+                        var previous = property.State.Expanded;
+                        var alt = Event.current.alt;
+                        property.State.Expanded = EditorGUI.Foldout(InspectorRects.Draw(row), previous, title, true, EditorStyles.foldout);
+                        if (alt && previous != property.State.Expanded) Section.SetExpandedRecursively(property, property.State.Expanded);
+                    } finally { GUI.enabled = wasEnabled; }
                     if (property.State.Expanded) {
-                        EditorGUI.indentLevel++;
-                        var typeRow = EditorGUILayout.GetControlRect();
-                        var field = InspectorRects.Draw(EditorGUI.PrefixLabel(typeRow, new GUIContent("Target type")));
-                        var mixedType = Priorities(drawer).Select(value => value.items[index]?.TargetType).Distinct().Skip(1).Any();
-                        if (EditorGUI.DropdownButton(field, new GUIContent(mixedType ? "—" : item.TargetType?.Name ?? "None", item.targetType.ToString()), FocusType.Keyboard, EditorStyles.popup)) {
-                            TransitionAssetPicker.Type(field, item.TargetType, type => {
-                                var lost = Priorities(drawer).Where(value => index < value.items.Count).Sum(value => { TransitionAssetEditing.Retarget(value.items[index]?.transition, type, out var count); return count; });
-                                if (!TransitionAssetEditing.ConfirmTypeChange(Priorities(drawer).Where(value => index < value.items.Count).Select(value => value.items[index]?.TargetType), type, lost, unresolvedNames: Priorities(drawer).Where(value => index < value.items.Count).Select(value => value.items[index]?.targetType.ToString()))) return;
-                                ChangeItem(drawer, index, "Change Inline Type", value => { value.transition = TransitionAssetEditing.Retarget(value.transition, type, out _); value.targetType = new SerType(type); });
-                            });
-                        }
-                        EditorGUI.indentLevel--;
+                        var previousIndent = EditorGUI.indentLevel;
+                        try {
+                            EditorGUI.indentLevel = previousIndent + 1;
+                            var typeRow = EditorGUILayout.GetControlRect();
+                            var field = InspectorRects.Draw(EditorGUI.PrefixLabel(typeRow, new GUIContent("Target type")));
+                            var mixedType = Priorities(drawer).Select(value => value.items[index]?.TargetType).Distinct().Skip(1).Any();
+                            if (EditorGUI.DropdownButton(field, new GUIContent(mixedType ? "—" : item.TargetType?.Name ?? "None", item.targetType.ToString()), FocusType.Keyboard, EditorStyles.popup)) {
+                                OpenInlineType(drawer, index, field, item.TargetType);
+                            }
+                        } finally { EditorGUI.indentLevel = previousIndent; }
                         property.Children[nameof(TransitionPriorityItem.transition)]?.Draw(new GUIContent("Transition"));
                     }
                 }
@@ -125,17 +127,35 @@ namespace RiseOn.Transition.Editor {
             static void Remove(TransitionPriorityDrawer drawer, int index) => Change(drawer, "Remove Priority Item", value => { if (index is < 0 || index >= value.items.Count) return; value.items.RemoveAt(index); drawer.selected = Mathf.Min(drawer.selected, value.items.Count - 1); });
         }
 
+        private static void ChangeItem(TransitionPriorityDrawer drawer, int index, string label, Action<TransitionPriorityItem> action) {
+            var owners = Priorities(drawer).ToArray();
+            var expected = owners.Select(value => index is >= 0 && index < value.items.Count ? value.items[index] : null).ToArray();
+            Change(drawer, label, value => {
+                var owner = Array.IndexOf(owners, value);
+                if (owner < 0 || index < 0 || index >= value.items.Count || !ReferenceEquals(value.items[index], expected[owner])) return;
+                action(value.items[index] ??= new TransitionPriorityItem());
+            });
+        }
+
+        internal static void OpenInlineType(TransitionPriorityDrawer drawer, int index, Rect field, Type current) {
+            var revision = drawer.input.Revision;
+            var owners = Priorities(drawer).ToArray();
+            var expected = owners.Select(value => index is >= 0 && index < value.items.Count ? value.items[index] : null).ToArray();
+            TransitionAssetPicker.Type(field, current, type => {
+                if (!drawer.input.CanEdit(drawer.Property, revision) || !Priorities(drawer).SequenceEqual(owners) || owners.Where((value, i) => index < 0 || index >= value.items.Count || !ReferenceEquals(value.items[index], expected[i])).Any()) return;
+                var lost = Priorities(drawer).Where(value => index < value.items.Count).Sum(value => { TransitionAssetEditing.Retarget(value.items[index]?.transition, type, out var count); return count; });
+                if (!TransitionAssetEditing.ConfirmTypeChange(Priorities(drawer).Where(value => index < value.items.Count).Select(value => value.items[index]?.TargetType), type, lost, unresolvedNames: Priorities(drawer).Where(value => index < value.items.Count).Select(value => value.items[index]?.targetType.ToString()))) return;
+                ChangeItem(drawer, index, "Change Inline Type", value => { value.transition = TransitionAssetEditing.Retarget(value.transition, type, out _); value.targetType = new SerType(type); });
+            });
+        }
+
         internal static bool Missing(InspectorProperty property) {
             if (property is null || property.Tree.WeakTargets[0] is not UnityEngine.Object owner) return false;
             using var serialized = new SerializedObject(owner);
             var path = InspectorUtilities.ConvertToUnityPropertyPath(property.Path);
             var reference = serialized.FindProperty(path);
             if (reference is null || reference.propertyType is not SerializedPropertyType.ObjectReference || reference.objectReferenceValue) return false;
-#if UNITY_6000_7_OR_NEWER
             return UnityEngine.EntityId.ToULong(reference.objectReferenceEntityIdValue) != 0UL;
-#else
-            return reference.objectReferenceInstanceIDValue is not 0;
-#endif
         }
 
         private static System.Collections.Generic.IEnumerable<TransitionPriority> Priorities(TransitionPriorityDrawer drawer) => Enumerable.Range(0, drawer.ValueEntry.ValueCount).Select(index => drawer.ValueEntry.Values[index]).Where(value => value is not null).Distinct();
@@ -150,7 +170,7 @@ namespace RiseOn.Transition.Editor {
         }
         private static void Change(TransitionPriorityDrawer drawer, string label, Action<TransitionPriority> action) {
             var group = Undo.GetCurrentGroup();
-            drawer.Property.Tree.DelayActionUntilRepaint(() => {
+            drawer.input.Run(drawer.Property, () => {
                 TransitionAssetEditing.Edit(drawer.Property.Tree.WeakTargets.OfType<UnityEngine.Object>(), label, () => {
                     drawer.Property.Tree.UpdateTree();
                     foreach (var value in Priorities(drawer).ToArray()) action(value);

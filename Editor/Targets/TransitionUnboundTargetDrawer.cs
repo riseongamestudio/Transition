@@ -27,14 +27,14 @@ namespace RiseOn.Transition.Editor {
 
         private readonly SectionRows list = new();
 
-        private bool isPreviewing;
-        private float preview = 1f;
+        private readonly TransitionInput input = new();
 
         private Rect headerRect;
         internal Action<Rect> pendingWindow;
 
         // Odin disposes drawers when their property setup or owning tree is disposed.
         public void Dispose() {
+            input.Invalidate();
             EndPreview();
         }
 
@@ -43,9 +43,11 @@ namespace RiseOn.Transition.Editor {
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            if (!input.Update(Property)) EndPreview();
             OpenPendingWindow(this);
             var items = Property.Children[nameof(TransitionUnboundTarget<T>.nodes)].Children[0];
             if (Property.Parent?.ValueEntry.WeakSmartValue is TransitionPriorityItem) {
+                EndPreview();
                 Property.Context.GetGlobal<Action<Rect>>("Transition.Add", (Action<Rect>)null).Value = button => ShowAdd(this, button);
                 DrawNodes(this, items);
                 return;
@@ -54,20 +56,22 @@ namespace RiseOn.Transition.Editor {
             // The bar's object, slider and + first, then the nodes in the section's fade.
             var enabled = GUI.enabled;
             var readOnly = TransitionAssetEditing.IsReadOnly(Property);
-            if (readOnly) GUI.enabled = true;
-            using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: readOnly ? 0 : 1, padded: false, barValue: !readOnly)) {
-                GUI.enabled = enabled;
-                if (!readOnly) DrawBarValue(this, section.BarValue, items.Children.Count is > 0);
-                if (!readOnly && section.Button(0, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(this, section.ButtonRect(0));
-                if (section.Open) {
-                    TransitionLinkUtils.Draw(Property, nameof(TransitionUnboundTarget<T>.link));
-                    DrawNodes(this, items);
+            try {
+                if (readOnly) GUI.enabled = TransitionAssetEditor.BrowsingEnabled(Property);
+                using (var section = Section.Foldout(Property, label?.text ?? string.Empty, label?.tooltip, buttons: readOnly ? 0 : 1, padded: false, barValue: !readOnly)) {
+                    GUI.enabled = enabled;
+                    if (!readOnly) DrawBarValue(this, section.BarValue, items.Children.Count is > 0);
+                    if (!readOnly && section.Button(0, SdfIconType.Plus, "Add a property or a branch")) ShowAdd(this, section.ButtonRect(0));
+                    if (section.Open) {
+                        TransitionLinkUtils.Draw(Property, nameof(TransitionUnboundTarget<T>.link));
+                        DrawNodes(this, items);
+                    }
                 }
-            }
+
+            } finally { GUI.enabled = enabled; }
 
             var box = GUILayoutUtility.GetLastRect();
             if (Event.current.type is EventType.Repaint) headerRect = InspectorRects.Draw(new Rect(box.x, box.y, box.width, Section.Height));
-
 
             // The object shares the value column with the slider while there is one, and takes it all while there is none.
             static void DrawBarValue(TransitionUnboundTargetDrawer<T> @this, Rect value, bool hasNodes) {
@@ -83,7 +87,7 @@ namespace RiseOn.Transition.Editor {
 
             // As the transition's targets.
             static void DrawNodes(TransitionUnboundTargetDrawer<T> @this, InspectorProperty items) {
-                @this.list.Draw(items.Children.Count, i => items.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(@this.Property) ? null : (from, to) => Move(@this, from, to), TransitionAssetEditing.IsReadOnly(@this.Property) ? null : (index) => Remove(@this, index), marksFirstRow: true);
+                @this.list.Draw(items.Children.Count, i => items.Children[i].Draw(GUIContent.none), "No nodes.", TransitionAssetEditing.IsReadOnly(@this.Property) ? null : MoveRequest(@this), TransitionAssetEditing.IsReadOnly(@this.Property) ? null : RemoveRequest(@this), marksFirstRow: true);
             }
 
             // The preview object, named as T; picking another ends a preview running on the one before.
@@ -102,61 +106,14 @@ namespace RiseOn.Transition.Editor {
                 return current as T;
             }
 
-            // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID.
-            static void DrawPreview(TransitionUnboundTargetDrawer<T> @this, Rect rect, bool canPreview, T target) {
-                var id = GUIUtility.GetControlID(FocusType.Passive, rect);
-                var current = Event.current;
-                if (!canPreview) {
-                    if (@this.isPreviewing) @this.EndPreview();
-                    return;
-                }
-
-                switch (current.GetTypeForControl(id)) {
-                    case EventType.MouseDown when current.button is 0 && rect.Contains(current.mousePosition):
-                        GUIUtility.hotControl = id;
-                        @this.isPreviewing = true;
-                        BeginPreview(@this, target);
-                        Apply(@this, ToT(current.mousePosition.x, rect));
-                        current.Use();
-                        break;
-                    case EventType.MouseDrag when GUIUtility.hotControl == id:
-                        Apply(@this, ToT(current.mousePosition.x, rect));
-                        current.Use();
-                        break;
-                    case EventType.MouseUp when GUIUtility.hotControl == id:
-                        GUIUtility.hotControl = 0;
-                        @this.EndPreview();
-                        current.Use();
-                        break;
-                    case EventType.Layout or EventType.Repaint when @this.isPreviewing && GUIUtility.hotControl != id:
-                        // The slider lost the pointer without a release reaching it, such as when another window took the focus.
-                        @this.EndPreview();
-                        break;
-                }
-
-                GUI.HorizontalSlider(rect, @this.isPreviewing ? @this.preview : 1f, 0f, 1f);
-                if (current.type is EventType.Repaint) GUI.Label(rect, previewTooltip);
-
-                static float ToT(float x, Rect rect) {
-                    return Mathf.Clamp01((x - rect.x) / rect.width);
-                }
-            }
-
-            static void BeginPreview(TransitionUnboundTargetDrawer<T> @this, T target) {
-                var unbound = @this.ValueEntry.SmartValue;
-                var writes = new List<(object Instance, MemberInfo Member)>();
-                foreach (var node in unbound.nodes.OfType<IUntypedNode>()) node.ListWrites(target, writes);
-
-                TransitionPreview.Begin(@this, t => unbound.Apply(target, t), writes, new object[] { unbound });
-            }
-
-            static void Apply(TransitionUnboundTargetDrawer<T> @this, float t) {
-                @this.preview = t;
-                TransitionPreview.Apply(@this, t);
-            }
-
             static void ShowAdd(TransitionUnboundTargetDrawer<T> @this, Rect button) {
-                NodeUtils.ShowAdd(button, typeof(T), true, make => NodeUtils.Run(@this.Property, () => NodeUtils.Add(@this.Property, value => (TransitionUnboundTarget<T>)value, make)));
+                var revision = @this.input.Revision;
+                NodeUtils.ShowAdd(button, typeof(T), true, make => {
+                    if (!@this.input.CanEdit(@this.Property, revision)) return;
+                    NodeUtils.Run(@this.Property, () => {
+                        if (@this.input.CanEdit(@this.Property, revision)) NodeUtils.Add(@this.Property, value => (TransitionUnboundTarget<T>)value, make);
+                    });
+                });
             }
 
             // A window asked for outside any drawing, such as from a menu, opens on the next layout under the header.
@@ -168,18 +125,51 @@ namespace RiseOn.Transition.Editor {
                 open(@this.headerRect);
             }
 
+            static Action<int, int> MoveRequest(TransitionUnboundTargetDrawer<T> @this) {
+            var revision = @this.input.Revision;
+            return (from, to) => {
+                if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
+            };
+            }
+
+            static Action<int> RemoveRequest(TransitionUnboundTargetDrawer<T> @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
+            }
+
             static void Move(TransitionUnboundTargetDrawer<T> @this, int from, int to) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, from, to));
+                @this.input.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, from, to));
             }
 
             static void Remove(TransitionUnboundTargetDrawer<T> @this, int index) {
-                NodeUtils.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, index));
+                @this.input.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, index));
             }
         }
 
         private void EndPreview() {
-            isPreviewing = false;
+            input.End();
             TransitionPreview.End(this);
+        }
+
+        // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID.
+        internal static void DrawPreview(TransitionUnboundTargetDrawer<T> @this, Rect rect, bool canPreview, T target) {
+            if (!@this.input.Update(@this.Property)) @this.EndPreview();
+            @this.input.DrawPreview(@this.Property, rect, canPreview, previewTooltip,
+                () => BeginPreview(@this, target), t => Apply(@this, t), @this.EndPreview);
+        }
+
+        static void BeginPreview(TransitionUnboundTargetDrawer<T> @this, T target) {
+            var unbound = @this.ValueEntry.SmartValue;
+            var writes = new List<(object Instance, MemberInfo Member)>();
+            foreach (var node in unbound.nodes.OfType<IUntypedNode>()) node.ListWrites(target, writes);
+
+            TransitionPreview.Begin(@this, t => unbound.Apply(target, t), writes, new object[] { unbound });
+        }
+
+        static void Apply(TransitionUnboundTargetDrawer<T> @this, float t) {
+            TransitionPreview.Apply(@this, t);
         }
 
         // Into Odin's context menu of the field: a target preset holds the nodes of a target, so it carries them both ways.
@@ -198,7 +188,13 @@ namespace RiseOn.Transition.Editor {
                     var choices = PresetUtils.Find<TransitionTargetPreset>()
                         .Where(preset => preset.target is not null && preset.target.TargetType.IsAssignableFrom(typeof(T)))
                         .Select(preset => new SearchChoice<TransitionTargetPreset>(preset.name, preset));
-                    ChoiceSearchWindow.Open(rect, "Preset", choices, (TransitionTargetPreset preset) => NodeUtils.Run(Property, () => Apply(this, preset)));
+                    var revision = input.Revision;
+                    PickerOpening.Open(rect, "Preset", choices, (TransitionTargetPreset preset) => {
+                        if (!input.CanEdit(Property, revision)) return;
+                        NodeUtils.Run(Property, () => {
+                            if (input.CanEdit(Property, revision)) Apply(this, preset);
+                        });
+                    });
                 };
                 InternalEditorUtility.RepaintAllViews();
             });

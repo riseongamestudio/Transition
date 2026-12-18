@@ -22,7 +22,6 @@ namespace RiseOn.Transition.Editor {
                 pick(field);
                 current.Use();
             }
-
             if (editable && current.type == EventType.KeyDown && GUIUtility.keyboardControl == id &&
                 (current.keyCode == KeyCode.Return || current.keyCode == KeyCode.KeypadEnter || current.keyCode == KeyCode.Space)) {
                 pick(field);
@@ -35,6 +34,7 @@ namespace RiseOn.Transition.Editor {
                 ? DragAndDropUtilities.DragAndDropZone(field, value, entry.BaseValueType, true, true, false)
                 : value;
             var dragId = DragAndDropUtilities.PrevDragAndDropId;
+            var explicitAssignment = false;
             if (editable && current.type == EventType.KeyDown && GUIUtility.keyboardControl == id &&
                 (current.control || current.command) && !current.shift && !current.alt) {
                 if (current.keyCode == KeyCode.C && value != null) {
@@ -42,15 +42,17 @@ namespace RiseOn.Transition.Editor {
                     current.Use();
                 } else if (current.keyCode == KeyCode.V && Clipboard.CanPaste(entry.BaseValueType)) {
                     dropped = Clipboard.Paste();
+                    explicitAssignment = true;
                     current.Use();
                 }
             }
             if (editable && current.type == EventType.KeyDown && GUIUtility.keyboardControl == id &&
                 (current.keyCode == KeyCode.Backspace || (current.keyCode == KeyCode.Delete && !current.shift))) {
                 dropped = null;
+                explicitAssignment = true;
                 current.Use();
             }
-            if (!ReferenceEquals(dropped, value)) {
+            if (NeedsAssignment(property, dropped, explicitAssignment)) {
                 var pending = new PendingDrop(property, dropped);
                 property.Tree.DelayActionUntilRepaint(() => pending.Apply(property));
                 GUIHelper.RequestRepaint();
@@ -73,19 +75,45 @@ namespace RiseOn.Transition.Editor {
             } finally { EditorGUI.showMixedValue = previousMixed; }
         }
 
+        // Explicit keyboard/paste intent must compare every owner, while repainting a
+        // mixed selection must not turn the first owner's value into an assignment.
+        internal static bool NeedsAssignment(InspectorProperty property, object dropped, bool explicitAssignment) {
+            var entry = property.ValueEntry;
+            if (!ReferenceEquals(dropped, entry.WeakSmartValue)) return true;
+            if (!explicitAssignment) return false;
+            for (var index = 0; index < entry.ValueCount; index++)
+                if (!ReferenceEquals(entry.WeakValues[index], dropped)) return true;
+            return false;
+        }
+
         // Kept separate from IMGUI for regression tests. A delayed drop must not
         // land in a different selection/field or overwrite an intervening edit.
+        // Odin disposes registered property components when its property/tree
+        // setup is released. The pending operation holds that exact lifetime,
+        // so a retained InspectorProperty cannot revive an old callback.
+        private sealed class DropLifetime : PropertyComponent, IDisposable {
+            internal bool Alive { get; private set; } = true;
+            internal DropLifetime(InspectorProperty property) : base(property) { }
+            public void Dispose() => Alive = false;
+        }
+        private sealed class DropLifetimeProvider : ComponentProvider {
+            public override PropertyComponent CreateComponent(InspectorProperty property) => new DropLifetime(property);
+        }
+
         internal sealed class PendingDrop {
             private readonly PropertyTree tree;
             private readonly string path;
             private readonly object[] targets;
             private readonly object[] previous;
             private readonly object dropped;
+            private readonly DropLifetime lifetime;
             private bool consumed;
 
             internal PendingDrop(InspectorProperty property, object dropped) {
                 property.Update(true);
                 tree = property.Tree; path = property.Path;
+                if (!tree.ComponentProviders.OfType<DropLifetimeProvider>().Any()) tree.ComponentProviders.Add(new DropLifetimeProvider());
+                lifetime = property.GetComponent<DropLifetime>();
                 targets = tree.WeakTargets.Cast<object>().ToArray();
                 previous = Enumerable.Range(0, property.ValueEntry.ValueCount).Select(i => property.ValueEntry.WeakValues[i]).ToArray();
                 this.dropped = dropped;
@@ -103,7 +131,7 @@ namespace RiseOn.Transition.Editor {
                 return true;
 
                 bool IsCurrent(InspectorProperty property) {
-                    if (consumed || property == null || !ReferenceEquals(tree, property.Tree) || property.Path != path ||
+                    if (consumed || !lifetime.Alive || property == null || !ReferenceEquals(tree, property.Tree) || property.Path != path ||
                         property.ValueEntry == null || !property.ValueEntry.IsEditable || TransitionAssetEditing.IsReadOnly(property) ||
                         targets.Length != tree.WeakTargets.Count || previous.Length != property.ValueEntry.ValueCount) return false;
                     for (var i = 0; i < targets.Length; i++) {
@@ -112,7 +140,7 @@ namespace RiseOn.Transition.Editor {
                     }
                     property.Update(true);
                     for (var i = 0; i < previous.Length; i++) if (!ReferenceEquals(previous[i], property.ValueEntry.WeakValues[i])) return false;
-                    return dropped == null || property.ValueEntry.BaseValueType.IsInstanceOfType(dropped);
+                    return lifetime.Alive && (dropped == null || property.ValueEntry.BaseValueType.IsInstanceOfType(dropped));
                 }
             }
         }

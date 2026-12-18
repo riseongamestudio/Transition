@@ -72,7 +72,7 @@ namespace RiseOn.Transition.Editor {
                     try {
                         member.SetValue(instance, value);
                     } catch (Exception exception) {
-                        Debug.LogError($"RiseOn Transitions: the preview could not set {member.DeclaringType?.Name}.{member.Name} back: {exception.GetBaseException().Message}");
+                        Debug.LogError($"RiseOn Transition: the preview could not set {member.DeclaringType?.Name}.{member.Name} back: {exception.GetBaseException().Message}");
                     }
                 }
             });

@@ -17,12 +17,15 @@ namespace RiseOn.Transition.Editor {
     /// A block holding a single field drawn on one line, such as <c>Constant</c>, takes one row: the value column split in two halves, the block's field on the left, as any block field, and its one field on the right.
     /// </summary>
     [DrawerPriority(0, 0, 3000.5)]
-    internal sealed class TransitionBlockAttributeDrawer : OdinAttributeDrawer<TransitionBlockAttribute> {
+    internal sealed class TransitionBlockAttributeDrawer : OdinAttributeDrawer<TransitionBlockAttribute>, IDisposable {
+        private readonly TransitionInput input = new();
+        public void Dispose() => input.Invalidate();
         protected override bool CanDrawAttributeProperty(InspectorProperty property) {
             return property.ValueEntry is not null && property.ValueEntry.BaseValueType.IsInterface;
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
+            input.Update(Property);
             var single = FindSingleLineField(this);
             if (single is not null) {
                 DrawInline(this, label, single);
@@ -104,12 +107,24 @@ namespace RiseOn.Transition.Editor {
 
             // The picker uses the field's title.
             static void Pick(TransitionBlockAttributeDrawer @this, Rect under) {
-                GenericTypePicker.Pick(under, @this.Property.ValueEntry.BaseValueType, @this.Attribute, (type) => Assign(@this, type), @this.Property.NiceName);
+                var revision = @this.input.Revision;
+                var previous = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
+                PickerOpening.GenericType(under, @this.Property.ValueEntry.BaseValueType, @this.Attribute, type => {
+                    if (!@this.input.CanEdit(@this.Property, revision)) return;
+                    @this.Property.Update(true);
+                    if (@this.input.CanEdit(@this.Property, revision) && previous.Length == @this.Property.ValueEntry.ValueCount && previous.Where((value, index) => !ReferenceEquals(value, @this.Property.ValueEntry.WeakValues[index])).Any() is false) Assign(@this, type);
+                }, @this.Property.NiceName);
             }
 
             // The value changes on the Inspector's next repaint, which is made to happen now.
             static void Assign(TransitionBlockAttributeDrawer @this, Type type) {
-                @this.Property.Tree.DelayActionUntilRepaint(() => {
+                if (!@this.input.CanEdit(@this.Property)) return;
+                var previous = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
+                var revision = @this.input.Revision;
+                @this.input.Run(@this.Property, () => {
+                    @this.Property.Update(true);
+                    if (!@this.input.CanEdit(@this.Property, revision)) return;
+                    if (previous.Length != @this.Property.ValueEntry.ValueCount || previous.Where((value, index) => !ReferenceEquals(value, @this.Property.ValueEntry.WeakValues[index])).Any()) return;
                     var next = type is null ? null : Activator.CreateInstance(type);
                     var old = Enumerable.Range(0, @this.Property.ValueEntry.ValueCount).Select(index => @this.Property.ValueEntry.WeakValues[index]).ToArray();
                     var lost = old.Count(value => value is not null && value.GetType() != next?.GetType());

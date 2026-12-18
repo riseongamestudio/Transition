@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 namespace RiseOn.Transition.Tests {
-    // Run with a graphics device on the hidden desktop: these checks use the real popup and panel.
+    // One native host renders the actual production visual tree; native dropdown geometry remains a separate risk.
     [EditorResources]
     public sealed class MemberPickerLayoutTests {
         private class Holder {
@@ -21,18 +21,23 @@ namespace RiseOn.Transition.Tests {
 
         private Editor.MemberSearchWindow window;
         private EditorWindow listWindow;
-        private static int anchorIndex;
+        private SinglePickerPanel panel;
         private const string RowClass = "search-window__row";
 
         [TearDown] public void Close() {
-            if (window) window.Close();
+            panel?.Dispose(); panel = null;
         }
 
         [UnityTest] public IEnumerator LongRealMemberEllipsizesAndKeepsMetadata() {
+            yield return Open(320);
+            var originalWindow = window;
+            var originalList = listWindow;
             foreach (var (width, search) in new[] { (320, false), (320, true), (700, false), (700, true) }) {
-                yield return Open(width);
-                if (search) window.rootVisualElement.Q<TextField>().value = "ExtremelyLong";
+                Resize(width);
+                window.rootVisualElement.Q<TextField>().value = search ? "ExtremelyLong" : string.Empty;
                 yield return Render();
+                Assert.That(window, Is.SameAs(originalWindow));
+                Assert.That(listWindow, Is.SameAs(originalList));
                 var row = Rows().Single(item => ((Label)item[1]).text.Contains("ExtremelyLong"));
                 var name = (Label)row[1];
                 var type = (Label)row[2];
@@ -57,19 +62,19 @@ namespace RiseOn.Transition.Tests {
                 var fullName = typeof(Holder).FullName + "." + Holder.LongMemberName;
                 Assert.That(row.tooltip, Is.EqualTo(fullName + "\nfloat\nprivate"));
                 Assert.That(name.text, Does.Not.Contain("private").And.Not.Contain("float"));
-                Close();
-                yield return Render();
             }
         }
 
         [UnityTest] public IEnumerator RealMemberMetadataIsSearchable() {
+            yield return Open(320);
+            var originalWindow = window;
+            var originalList = listWindow;
             foreach (var query in new[] { "float", "private", "internal", "protected internal", "private protected" }) {
-                yield return Open(320);
                 window.rootVisualElement.Q<TextField>().value = query;
                 yield return Render();
+                Assert.That(window, Is.SameAs(originalWindow));
+                Assert.That(listWindow, Is.SameAs(originalList));
                 Assert.That(Rows().Any(row => ((Label)row[2]).text == query || ((Label)row[3]).text == query), Is.True, "The metadata match must be present; fuzzy name matches may also be returned.");
-                Close();
-                yield return Render();
             }
         }
 
@@ -87,7 +92,7 @@ namespace RiseOn.Transition.Tests {
             Assert.That(((Label)row[2]).text, Is.EqualTo("float"));
             Assert.That(((Label)row[3]).text, Is.EqualTo("internal"));
             var hover = row.resolvedStyle.backgroundColor;
-            window.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.DownArrow });
+            using (var key = KeyDownEvent.GetPooled(new Event { type = EventType.KeyDown, keyCode = KeyCode.DownArrow })) window.rootVisualElement.SendEvent(key);
             yield return Render();
             var selected = Rows().Single(item => item.ClassListContains("search-window__row--selected"));
             Assert.That(selected.ClassListContains("search-window__row--hovered"), Is.False);
@@ -95,22 +100,25 @@ namespace RiseOn.Transition.Tests {
         }
 
         private IEnumerator Open(int width) {
-            var existing = Resources.FindObjectsOfTypeAll<EditorWindow>();
-            window = Editor.MemberSearchWindow.OpenMembers(new Rect(40 + 8 * anchorIndex++, 80, width, 20), "Members", Editor.NodeUtils.ListChoices(typeof(Holder), true), (Editor.NodeUtils.Pick _) => { });
+            panel = SinglePickerPanel.Members(width, Editor.NodeUtils.ListChoices(typeof(Holder), true));
+            window = (Editor.MemberSearchWindow)panel.Controller;
+            listWindow = panel.Host;
             yield return Render();
-            listWindow = Resources.FindObjectsOfTypeAll<EditorWindow>().Except(existing).Single(item => item != window && item.rootVisualElement.Q(className: "search-window__content") is not null);
-            Assert.That((bool)listWindow, Is.True);
-            window.position = new Rect(40, 100, width, window.position.height);
-            listWindow.position = new Rect(40, 150, width, 180);
+            panel.AssertOwned();
+            Resize(width);
+            yield return Render();
+        }
+
+        private void Resize(int width) {
+            listWindow.position = new Rect(40, 100, width, 260);
             listWindow.rootVisualElement.style.width = width;
-            listWindow.rootVisualElement.style.height = 180;
+            listWindow.rootVisualElement.style.height = 260;
             listWindow.rootVisualElement.Q(className: "search-window__content").style.height = 180;
-            yield return Render();
         }
 
         private IEnumerator Render() {
             for (var frame = 0; frame is < 8; frame++) {
-                if (window) window.Repaint();
+                panel.AssertOwned();
                 if (listWindow) listWindow.Repaint();
                 yield return null;
             }

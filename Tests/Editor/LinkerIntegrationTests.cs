@@ -151,7 +151,7 @@ namespace RiseOn.Transition.Tests {
                     assembly.Write(path);
                 }
                 new LinkerAssets().OnPreprocessBuild(null);
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions could not preserve member 'Marked' in asset '{name}.dll', assembly '{name}': Unity's linker cannot select that assembly name.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition could not preserve member 'Marked' in asset '{name}.dll', assembly '{name}': Unity's linker cannot select that assembly name.");
                 var xml = new XmlDocument();
                 xml.LoadXml(TransitionLinkerProcessor.BuildLinkXml(new[] { path, typeof(float).Assembly.Location }, Array.Empty<MemberInfo>()));
                 Assert.That(xml.SelectSingleNode("/linker/assembly[@fullname='" + name + "']"), Is.Null);
@@ -169,7 +169,7 @@ namespace RiseOn.Transition.Tests {
                 new LinkerAssets().OnPreprocessBuild(null);
                 Assert.That(LinkerAssets.ReadMembers(paths.Concat(paths), true).Length, Is.EqualTo(1));
                 var assembly = typeof(LinkerTarget).Assembly.GetName().Name;
-                foreach (var path in paths) LogAssert.Expect(LogType.Warning, $"RiseOn Transitions could not preserve member 'Asset' in asset '{path}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
+                foreach (var path in paths) LogAssert.Expect(LogType.Warning, $"RiseOn Transition could not preserve member 'Asset' in asset '{path}', assembly '{assembly}': Unity's linker cannot select that assembly name.");
                 LinkerAssets.WarnAssembly(assembly, "Asset");
                 LinkerAssets.WarnAssembly(assembly, "Asset");
             } finally {
@@ -190,7 +190,7 @@ namespace RiseOn.Transition.Tests {
                 second.Node = new TransitionBranch<LinkerTarget, LinkerLeaf>(name);
                 AssetDatabase.AddObjectToAsset(second, asset);
                 AssetDatabase.SaveAssets();
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions skipped a node in asset 'Assets/S1MissingMember.asset': member '{name}' does not resolve on 'RiseOn.Transition.TestFixtures.LinkerTarget'.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition skipped a node in asset 'Assets/S1MissingMember.asset': member '{name}' does not resolve on 'RiseOn.Transition.TestFixtures.LinkerTarget'.");
                 Assert.That(LinkerAssets.ReadMembers(new[] { Path, Path }), Is.Empty);
             } finally { AssetDatabase.DeleteAsset(Path); }
         }
@@ -205,7 +205,7 @@ namespace RiseOn.Transition.Tests {
                 var reloaded = AssetDatabase.LoadAssetAtPath<LinkerAssetHost>(path);
                 Assert.That(reloaded.Node, Is.Null);
                 Assert.That(UnityEditor.SerializationUtility.GetManagedReferencesWithMissingTypes(reloaded).Length, Is.EqualTo(1));
-                LogAssert.Expect(LogType.Warning, $"RiseOn Transitions skipped a node in asset '{path}': Unity could not deserialize a managed-reference type.");
+                LogAssert.Expect(LogType.Warning, $"RiseOn Transition skipped a node in asset '{path}': Unity could not deserialize a managed-reference type.");
                 Assert.That(LinkerAssets.ReadMembers(new[] { path, path }), Is.Empty);
             } finally { AssetDatabase.DeleteAsset(path); }
         }

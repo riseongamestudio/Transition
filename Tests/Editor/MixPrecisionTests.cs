@@ -102,7 +102,7 @@ namespace RiseOn.Transition.Tests {
             root.Add(x => x.Value, new RotationModifier());
             root.Apply(target, .5f);
             target.Value = new RotationValue(2d);
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"RotationModel\.Value on .* was changed outside RiseOn Transitions.*Use TransitionRest\.Set"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"RotationModel\.Value on .* was changed outside RiseOn Transition.*Use TransitionRest\.Set"));
             root.Apply(target, .5f);
             Assert.That(target.Value.angle, Is.EqualTo(1.25d));
             root.Apply(target, .5f);
@@ -117,7 +117,7 @@ namespace RiseOn.Transition.Tests {
             root.Apply(target, 0f);
             Assert.That(target.Long, Is.EqualTo(9007199254740996L));
             target.Long = 9007199254740997L;
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"Model\.Long on .* was changed outside RiseOn Transitions.*Use TransitionRest\.Set"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"Model\.Long on .* was changed outside RiseOn Transition.*Use TransitionRest\.Set"));
             root.Apply(target, 0f);
             Assert.That(target.Long, Is.EqualTo(9007199254740996L));
             root.Apply(target, 0f);
@@ -146,7 +146,7 @@ namespace RiseOn.Transition.Tests {
             root.Add(x => x.Value, new AffineModifier());
             root.Apply(target, 0f);
             target.Value = channel == 0 ? new AffineValue(99d, 27d) : new AffineValue(15d, 99d);
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"AffineModel\.Value on .* was changed outside RiseOn Transitions.*Use TransitionRest\.Set"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"AffineModel\.Value on .* was changed outside RiseOn Transition.*Use TransitionRest\.Set"));
             root.Apply(target, .5f);
             Assert.That(target.Value.x, Is.EqualTo(15d));
             Assert.That(target.Value.y, Is.EqualTo(27d));

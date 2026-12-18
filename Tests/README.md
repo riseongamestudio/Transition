@@ -2,17 +2,16 @@
 
 Enable `com.riseon.transition` and `com.riseon.serialization` in the host manifest's
 `testables` list and reference both packages by `file:` while developing. Use
-Unity 6000.7.0f1 for the current wave, `com.riseon.core` 7.0.0,
-`com.riseon.core.litmotion` 3.0.0, and the other dependency versions in `package.json`.
-The package minimum in `package.json` is a compatibility declaration, not proof
-that this exact source has passed every supported Editor version.
+Unity 6000.7.0f1 for the fixture setup, `com.riseon.core` 8.0.0,
+`com.riseon.core.litmotion` 4.0.0, and the other dependency versions in `package.json`.
+Check compatibility with the supported Editor versions declared by `package.json`.
 Run each package's EditMode and PlayMode suite separately with the official
 Unity gate in disposable projects. Retain the exact package-tree seal, Unity
 version, XML results, process exit and cleanup receipt for each run.
 EditMode GUI tests need an Editor with graphics and a real window event loop.
-Picker input waits for a row inside both the native window and the public panel hit
-area, targets one complete press/release at that row, and then waits for closure.
-Missing, closed or unresponsive pickers fail with window state within 10 seconds.
+Hosted picker input waits for a row inside both its owned host and public panel hit area, then sends one complete press/release. The test retains the row with KeepOpen; it does not prove native dropdown close timing. Closed pickers fail before waiting. Captured requests prove callbacks and scheduling, not native selectors or modal dialogs.
+
+SinglePickerPanel reflects the Core 8.0.0 content-building implementation for hosted tests. Check CreateGUI, reparenting, focus and rendered pixels in a graphics-capable host. Callback tests exercise request routing and scheduling separately from native selector and modal-dialog behavior. Capture slots reject overlapping owners and must be released through EditorResourcesAttribute on failure as well as success. Synthetic drag fixtures restore prior drag state through an idempotent resource scope. Select GUI cases only in a graphics-capable host with a real window event loop.
 
 ## Fixture project contract
 
@@ -80,6 +79,7 @@ missing setup. The fixture project must execute the guarded tests.
 All native `*_RESULT` lines use `total = equal + intendedExtra + fail + missing`
 (`missing` defaults to zero). Framework identities count as corpus cases as well
 as the named-type enumeration. The harness checks this equation for every line.
+
 ## Current scan and Inspector regressions
 
 `SerializedScanCacheTests.PersistentEdgeCacheReusesSnapshotsWithoutChangingTraversalAndNewScansSeeEdits`
@@ -94,11 +94,10 @@ pixels and hit targets as well as test results; package asset data must stay
 read-only. Serialization `SerRef<T>` visibility needs the same Odin/Inspector
 acceptance in the current source tree.
 
-## Historical helper safety
+## Host dependencies and output paths
 
-The Player helper scripts contain historical output paths and registry defaults.
-Before invoking them, inspect the generated manifest and install the dependency
-versions declared by these sealed package roots, not an older major version.
-Use a new project and output directory, bind both explicit source roots to the
-seal, and verify that all paths stay under the disposable project. Do not replay
-old absolute capture paths or reuse an earlier Unity acceptance receipt.
+The builder reads RiseOn dependencies from both sealed manifests. Local exports
+take precedence only when their versions match the declared requirements.
+Conflicting requirements stop host creation. Check the resolved versions in
+the Unity lock file before interpreting results. Use a fresh output directory
+for every run and point capture output paths inside the disposable project.

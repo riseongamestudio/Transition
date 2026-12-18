@@ -18,13 +18,15 @@ namespace RiseOn.Transition.Tests {
         [Test]
         public void PackObjectFieldsOwnKeyboardActivation() {
             var transitions = File.ReadAllText(Path.Combine(Root, "Editor/Assets/TransitionAssetPicker.cs"));
-            var target = File.ReadAllText(Path.Combine(Root, "Editor/Core/TargetFieldUtils.cs"));
+            var target = File.ReadAllText(Path.Combine(Root, "Editor/Utils/TargetFieldUtils.cs"));
             var serializables = File.ReadAllText(Path.GetFullPath("Packages/com.riseon.serialization/Editor/SerObject/SerObjectDrawer.cs"));
             foreach (var source in new[] { transitions, target, serializables }) {
                 StringAssert.Contains("IsPickerActivation", source);
                 StringAssert.Contains("SetNextControlName", source);
             }
-            StringAssert.Contains("ChoiceSearchWindow.Open", target);
+            StringAssert.Contains("PickerOpening.Open", target);
+            var opening = File.ReadAllText(Path.Combine(Root, "Editor/Utils/PickerOpening.cs"));
+            StringAssert.Contains("return ChoiceSearchWindow.Open(under, title, choices, picked, onCanceled, mode, selected, search)", opening);
             StringAssert.Contains("ObjectSearchWindow.Open", serializables);
         }
 
@@ -42,7 +44,7 @@ namespace RiseOn.Transition.Tests {
 
         [Test]
         public void NarrowLabelsUseOneEllipsizedLabelWithTooltip() {
-            var source = File.ReadAllText(Path.Combine(Root, "Editor/Core/TargetFieldUtils.cs"));
+            var source = File.ReadAllText(Path.Combine(Root, "Editor/Utils/TargetFieldUtils.cs"));
             StringAssert.Contains("TextClipping.Ellipsis", source);
             Assert.That(source, Does.Not.Contain("\"...\""));
             StringAssert.Contains("new GUIContent(text, icon, text)", source);

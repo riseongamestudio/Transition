@@ -44,7 +44,7 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     for part in ("Assets/Editor", "ProjectSettings", "Packages", "UserSettings"):
         (sandbox / part).mkdir(parents=True, exist_ok=True)
     (sandbox / "UserSettings/Search.settings").write_text('{"indexOnEditorStartup":false}')
-    (sandbox / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.19f1\n")
+    (sandbox / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1\n")
     (sandbox / "ProjectSettings/EditorSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!159 &1\nEditorSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 13\n  m_RefreshImportMode: 0\n  m_SerializationMode: 2\n")
     defines = "ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3"
     (sandbox / "ProjectSettings/ProjectSettings.asset").write_text("%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!129 &1\nPlayerSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 28\n  productName: TransitionsVerification\n  companyName: RiseOn\n  scriptingDefineSymbols:\n" + "".join(f"    {target}: {defines}\n" for target in ("Standalone", "Android", "iPhone")))
@@ -75,7 +75,7 @@ def create(seal_path, sandbox, plugins, fixture, transitions_root=None, serializ
     consumer.mkdir()
     (consumer / "package.json").write_text('{"name":"com.example.transitions.fix6","version":"1.0.0"}')
     dependencies = {name: "file:" + path.as_posix() for name, path in roots.items()}
-    dependencies.update({"com.example.transitions.fix6": "file:" + consumer.as_posix(), "com.unity.test-framework": "1.6.0", "com.unity.addressables": "2.7.6", "com.unity.nuget.newtonsoft-json": "3.2.2"})
+    dependencies.update({"com.example.transitions.fix6": "file:" + consumer.as_posix(), "com.unity.test-framework": "1.9.0", "com.unity.addressables": "4.2.0", "com.unity.nuget.newtonsoft-json": "3.2.2"})
     for module in ("imgui", "jsonserialize", "director", "animation", "audio", "assetbundle", "imageconversion", "ui", "uielements", "physics", "physics2d", "unitywebrequest", "unitywebrequestassetbundle"):
         dependencies["com.unity.modules." + module] = "1.0.0"
     manifest = {"dependencies": dependencies, "testables": list(roots), "scopedRegistries": [{"name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"]}, {"name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"]}]}

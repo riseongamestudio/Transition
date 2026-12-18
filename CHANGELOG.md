@@ -1,7 +1,8 @@
 # Changelog
 
+## [2.0.0] - 2026-12-17
 
-## [Unreleased]
+- **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
 
 ### Fixed
 
@@ -10,23 +11,25 @@
 - Reuse serialized object-edge snapshots within one scan while fresh scans observe edits; scalar array contents remain pruned from reference traversal.
 - Skip parent-property resolution for serialized member names that cannot select a transition source, preserving active custom/asset/target and priority-item selection.
 
+### Tests and tooling
 
-### Changed
-
-- Breaking rename for `com.riseon.transition@2.0.0`: use `com.riseon.transition`, `RiseOn.Transition`, and the package-segment Sdk name (`TransitionSdk` when the pack exposes Boot). Replace XxxUtils with XxxUtility; update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
-
+- Restore prior drag references, paths, visual mode and active control in all four synthetic drag fixtures, including abandoned-iterator cleanup; preserve generic drag data by avoiding PrepareStartDrag.
+- Restore interrupted capture theme markers through an isolated store contract, including missing and corrupt markers, without tests writing shared Editor preferences.
+- Reuse one hosted picker content tree across member-layout mutations and one Inspector host for independent selection trees. Closed picker input fails before waiting.
+- Exercise target, asset and type requests and cancellation callbacks through scoped, exclusive test transports; cancelled type changes preserve each owner's stored payload. Test hooks are compiled only with UNITY_INCLUDE_TESTS; default Core picker, native object-field and confirmation routes are preserved.
+- Validate sealed host dependency versions, local exports and conflicting requirements before creating test projects.
 
 ### Breaking rename
 
-- Replace `com.riseon.transition` with `com.riseon.transition` 2.0.0 and
-  `com.riseon.serialization` with `com.riseon.serialization` 4.0.0 in package
+- Replace `com.riseon.transitions` with `com.riseon.transition` 2.0.0 and
+  `com.riseon.serializables` with `com.riseon.serialization` 5.0.0 in package
   manifests, dependency declarations, scoped-registry scopes where specific, and
   `testables`. Remove the old packages; do not install both identities together.
-- Update Git URLs from `riseongamestudio/Transition` to
-  `riseongamestudio/Transition` and from `riseongamestudio/Serialization` to
+- Update Git URLs from `riseongamestudio/Transitions` to
+  `riseongamestudio/Transition` and from `riseongamestudio/Serializables` to
   `riseongamestudio/Serialization`, including manifest Git URLs and CI scripts.
-- Change namespace prefixes `RiseOn.Transition` to `RiseOn.Transition` and
-  `RiseOn.Serialization` to `RiseOn.Serialization` in source, reflection strings,
+- Change namespace prefixes `RiseOn.Transitions` to `RiseOn.Transition` and
+  `RiseOn.Serializables` to `RiseOn.Serialization` in source, reflection strings,
   custom operation code and generated-source consumers. Rename every matching
   assembly reference, including `.Editor`, `.Requirements`, `.Addressables.Editor`,
   `.Tests`, `.PlayMode.Tests`, `.TestFixtures`, `.NoPackFixtures` and
@@ -45,9 +48,9 @@ resave assets with unresolved managed references before updating their identitie
 
 - In text-serialized scenes, prefabs, ScriptableObjects, presets and overrides,
   update managed-reference YAML `type: {class: ..., ns: ..., asm: ...}` values:
-  `ns: RiseOn.Transition` -> `ns: RiseOn.Transition` and
-  `asm: RiseOn.Transition` -> `asm: RiseOn.Transition`; make the corresponding
-  `RiseOn.Serialization` -> `RiseOn.Serialization` edits. Preserve namespace/assembly
+  `ns: RiseOn.Transitions` -> `ns: RiseOn.Transition` and
+  `asm: RiseOn.Transitions` -> `asm: RiseOn.Transition`; make the corresponding
+  `RiseOn.Serializables` -> `RiseOn.Serialization` edits. Preserve namespace/assembly
   suffixes and `class`, `rid`, `fileID` and GUID values. Update qualified identities
   nested in a generic `class` value too. Change `m_EditorClassIdentifier` values
   containing either old assembly/namespace prefix, retaining Unity's separators.
@@ -67,27 +70,27 @@ resave assets with unresolved managed references before updating their identitie
   rewrite saved JSON or custom binary save formats. Re-export or recreate binary
   saves using the application's own save pipeline.
   For default .NET DataContract XML identities, change any namespace URI prefix
-  `http://schemas.datacontract.org/2004/07/RiseOn.Transition` to
+  `http://schemas.datacontract.org/2004/07/RiseOn.Transitions` to
   `http://schemas.datacontract.org/2004/07/RiseOn.Transition` and
-  `http://schemas.datacontract.org/2004/07/RiseOn.Serialization` to
+  `http://schemas.datacontract.org/2004/07/RiseOn.Serializables` to
   `http://schemas.datacontract.org/2004/07/RiseOn.Serialization`, retaining suffixes.
 - Rebuild Addressables using **Addressables Groups > Build > New Build** after
   updating source assets, then rebuild the Player with a clean build cache. Replace
   deployed catalogs/bundles as a matching set with the new Player. The linker
   descriptor changes from `<Addressables.BuildPath>/AddressablesLink/transitions.xml`
   to `.../transition.xml`; its companion JSON path changes with it. Old
-  `Library/RiseOn.Transition/Scenes`, `ContentScenes` journals and `link.xml`,
-  `RiseOn.Transition/Scenes/v10/...` build-cache keys, and
-  `Temp/RiseOn.Transition/LinkerInputs` are superseded by `RiseOn.Transition` paths
+  `Library/RiseOn.Transitions/Scenes`, `ContentScenes` journals and `link.xml`,
+  `RiseOn.Transitions/Scenes/v10/...` build-cache keys, and
+  `Temp/RiseOn.Transitions/LinkerInputs` are superseded by `RiseOn.Transition` paths
   and keys. Rebuild these artifacts; do not copy old journals into the new paths.
   The pack assigns no fixed public Addressables keys or labels. Consumer keys or
   labels containing an old pack name change only if the consumer chooses to rename
   them; update matching loaders and external catalogs together.
 - Unbound preview selections use the new SessionState prefix
   `RiseOn.Transition.UnboundPreview/` instead of
-  `RiseOn.Transition.UnboundPreview/`; reselect preview targets. No global
+  `RiseOn.Transitions.UnboundPreview/`; reselect preview targets. No global
   EditorPrefs or ProjectSettings key/page is introduced or transferred.
-- Menus move from `RiseOn/Transition/...` to `RiseOn/Transition/...`; new Inspector
+- Menus move from `RiseOn/Transitions/...` to `RiseOn/Transition/...`; new Inspector
   assets use `Assets/Transition` instead of `Assets/Transitions`. Existing assets
   can remain at their current paths. If moving them, move their `.meta` files too
   and update any consumer path-based loads. Default asset names `Transition Single`
@@ -98,16 +101,16 @@ resave assets with unresolved managed references before updating their identitie
   `RiseOn.Transition.Generators.dll`. `OperationRegistry.g.cs` remains the generated
   hint name; its namespace and assembly marker use `RiseOn.Transition`. Diagnostics
   `RTR001`–`RTR004` keep their IDs; update category-based suppressions from
-  `RiseOn.Transition` to `RiseOn.Transition`.
+  `RiseOn.Transitions` to `RiseOn.Transition`.
 
-### Dependency boundary
+### Dependencies
 
-Utility 7.0.0 must be served first, followed by Serialization 4.0.0, Transition 2.0.0 and UI 1.0.0. The committed manifests use real dependency versions; only disposable trial hosts use local file dependencies.
+Requires Core 8.0.0, Core.LitMotion 4.0.0 and Serialization 5.0.0. See `package.json` for the complete dependency versions.
 
 ### Utility family and class names
 
-- Replace `com.riseon.core` with `com.riseon.core` 7.0.0; replace namespace/assembly prefix `RiseOn.Core` with `RiseOn.Core`, preserving suffixes. Replace `RISEON_UTILS_TOOLS` with `RISEON_UTILITY_TOOLS`. Remove old Utils packages; never install both families together.
-- Replace `com.riseon.core.litmotion` with `com.riseon.core.litmotion` 3.0.0.
+- Replace `com.riseon.utils` with `com.riseon.core` 8.0.0; replace namespace/assembly prefix `RiseOn.Utils` with `RiseOn.Core`, preserving suffixes. Remove obsolete `RISEON_UTILS_TOOLS` and `RISEON_UTILITY_TOOLS` defines; current Core Editor tools do not require either define. Remove old Utils packages; never install both families together.
+- Replace `com.riseon.utils.litmotion` with `com.riseon.core.litmotion` 4.0.0.
 - The Serialization/Transition wrapper and transition class-local names are unchanged. In source, generic serialized identities and consumer serializer metadata, replace these exact Utility class names and preserve their namespace suffixes:
   - `AssetFindUtils` -> `AssetFindUtility`.
   - `ChoiceFieldUtils` -> `ChoiceFieldUtility`.
@@ -143,6 +146,7 @@ Utility 7.0.0 must be served first, followed by Serialization 4.0.0, Transition 
 - Qualify Unity APIs as `UnityEngine.ColorUtility`, `UnityEditor.HandleUtility` and `UnityEditor.PrefabUtility` where those Unity APIs are intended. The renamed RiseOn helpers retain their own namespaces.
 
 All notable changes to com.riseon.transition are documented here.
+
 ### Fixed
 - Transition validation and linker discovery skip scalar array contents while preserving nested transition fields, managed-reference cycles and object-reference arrays. Large font and texture payloads no longer incur one serialized graph visit per byte.
 
@@ -318,7 +322,7 @@ Scene/prefab/asset data must be edited in the **project using the package**. Ren
 
 ### Changed
 
-- Require Unity 6000.3, the version used for development: `package.json` declares `unity`, so Package Manager does not install the pack into older Unity projects.
+- Require Unity 6000.7.0f1, the version used for development: `package.json` declares `unity`, so Package Manager does not install the pack into older Unity projects.
 
 - Upgrade RiseOn dependencies to versions released together: `com.riseon.serialization` 1.0.5, `com.riseon.core` 1.0.18 and `com.riseon.core.litmotion` 1.0.1.
 

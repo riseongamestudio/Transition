@@ -150,7 +150,7 @@ namespace RiseOn.Transition.Addressables.Editor {
         private static IEnumerable<MemberInfo> Journal(BuildTarget target, string path) {
             var cached = LinkerSceneCache.Load(target, path, null, LinkerAssets.MemberAssets, JournalDirectory);
             if (cached is not null) return cached;
-            throw new BuildFailedException($"RiseOn Transitions cannot reconstruct final built content scene '{path}'. Rebuild Addressables content for this scene before building the Player (Addressables Groups > Build > New Build). Its processed-scene journal is missing, damaged, or stale. Unity's public content-build API can rebuild content, but cannot read the final scene object graph from an existing scene bundle at Player link time; reopening the source or running only dependency calculation would not reproduce the shipped writing pass.");
+            throw new BuildFailedException($"RiseOn Transition cannot reconstruct final built content scene '{path}'. Rebuild Addressables content for this scene before building the Player (Addressables Groups > Build > New Build). Its processed-scene journal is missing, damaged, or stale. Unity's public content-build API can rebuild content, but cannot read the final scene object graph from an existing scene bundle at Player link time; reopening the source or running only dependency calculation would not reproduce the shipped writing pass.");
         }
 
         internal static void Write(HashSet<MemberInfo> members) {

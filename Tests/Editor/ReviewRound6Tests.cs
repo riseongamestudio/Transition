@@ -291,14 +291,24 @@ namespace RiseOn.Transition.Tests {
             var a = first.AddComponent<DrawerAuditHost>(); var b = second.AddComponent<DrawerAuditHost>(); var c = third.AddComponent<DrawerAuditHost>();
             foreach (var host in new[] { a, b, c }) { host.assigned.Source = TransitionSource.Custom; host.assigned.Custom.Add(first.transform); }
             using var single = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(b)); using var multi = EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(new Object[] { b, c }));
-            var locked = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var selected = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var onePaint = 0; var multiPaint = 0;
+            var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<AssetTestWindow>()); var onePaint = 0; var multiPaint = 0;
             try {
-                locked.ExtraDraw = () => { single.Draw(false); if (Event.current.type is EventType.Repaint) onePaint++; };
-                selected.ExtraDraw = () => { multi.Draw(false); if (Event.current.type is EventType.Repaint) multiPaint++; };
-                locked.position = new Rect(20, 40, 340, 500); selected.position = new Rect(380, 40, 700, 500);
-                locked.ShowUtility(); selected.ShowUtility();
+                // Separate trees keep independent drawer/context state in one native host.
+                window.ExtraDraw = () => {
+                    GUILayout.BeginHorizontal();
+                    try {
+                        GUILayout.BeginVertical(GUILayout.Width(340));
+                        try { single.Draw(false); if (Event.current.type is EventType.Repaint) onePaint++; }
+                        finally { GUILayout.EndVertical(); }
+                        GUILayout.BeginVertical(GUILayout.Width(700));
+                        try { multi.Draw(false); if (Event.current.type is EventType.Repaint) multiPaint++; }
+                        finally { GUILayout.EndVertical(); }
+                    } finally { GUILayout.EndHorizontal(); }
+                };
+                window.position = new Rect(20, 40, 1060, 500);
+                window.ShowUtility();
                 var deadline = EditorApplication.timeSinceStartup + 600;
-                while ((onePaint is 0 || multiPaint is 0) && EditorApplication.timeSinceStartup < deadline) { locked.Repaint(); selected.Repaint(); yield return null; }
+                while ((onePaint is 0 || multiPaint is 0) && EditorApplication.timeSinceStartup < deadline) { window.Repaint(); yield return null; }
                 Assert.That(onePaint, Is.GreaterThan(0)); Assert.That(multiPaint, Is.GreaterThan(0));
                 Assert.That(((IUntypedTarget)b.assigned.Custom.Targets[0]).Object, Is.SameAs(first.transform)); Assert.That(((IUntypedTarget)c.assigned.Custom.Targets[0]).Object, Is.SameAs(first.transform));
                 var beforeB = EditorJsonUtility.ToJson(b); var beforeC = EditorJsonUtility.ToJson(c);
@@ -308,7 +318,7 @@ namespace RiseOn.Transition.Tests {
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
                 Assert.That(EditorJsonUtility.ToJson(b), Is.EqualTo(beforeB)); Assert.That(EditorJsonUtility.ToJson(c), Is.EqualTo(beforeC));
             } finally {
-                locked.ExtraDraw = null; selected.ExtraDraw = null; locked.Close(); selected.Close();
+                window.ExtraDraw = null; window.Close();
                 Object.DestroyImmediate(first); Object.DestroyImmediate(second); Object.DestroyImmediate(third);
             }
         }

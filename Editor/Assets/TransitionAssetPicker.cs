@@ -31,13 +31,14 @@ namespace RiseOn.Transition.Editor {
             }
         }
 
-        internal static void Open(Rect under, Type supplied, bool singlesOnly, Action<TransitionAsset> pick, bool item = false) {
+        internal static void Open(Rect under, Type supplied, bool singlesOnly, Action<TransitionAsset> pick, bool item = false, Func<bool> canPick = null) {
             var choices = Choices(supplied, singlesOnly, item).Select(choice => choice.IsNone ? SearchChoice<(TransitionAsset Asset, bool Create)>.None("None") : new SearchChoice<(TransitionAsset Asset, bool Create)>(choice.Path, (choice.Value, false), icon: choice.Icon, labelSearch: choice.LabelSearch, tooltip: choice.Tooltip) { SecondaryLabel = choice.SecondaryLabel }).ToList();
             choices.Add(new SearchChoice<(TransitionAsset Asset, bool Create)>("New asset", (null, true)));
-            ChoiceSearchWindow.Open(under, "Transition asset", choices, choice => {
+            PickerOpening.Open(under, "Transition asset", choices, choice => {
+                if (canPick?.Invoke() is false) return;
                 if (!choice.Create) { pick(choice.Asset); return; }
                 var group = Undo.GetCurrentGroup();
-                var created = TransitionAssetEditing.CreateSingle(supplied ?? typeof(GameObject));
+                var created = PickerOpening.CreateSingle(supplied ?? typeof(GameObject));
                 pick(created);
                 Undo.CollapseUndoOperations(group);
             }, search: true);
@@ -46,7 +47,7 @@ namespace RiseOn.Transition.Editor {
         internal static void Type(Rect under, Type current, Action<Type> pick) {
             var choices = TransitionAssetEditing.TargetTypes().Select(type => new SearchChoice<Type>((type.Namespace ?? type.Assembly.GetName().Name).Replace('.', '/') + "/" + type.Name, type,
                 icon: () => EditorGUIUtility.ObjectContent(null, type).image as Texture2D, labelSearch: type.Name, tooltip: type.AssemblyQualifiedName) { SecondaryLabel = type.Namespace });
-            ChoiceSearchWindow.Open(under, "Target type", choices, pick, selected: current, search: true);
+            PickerOpening.Open(under, "Target type", choices, pick, selected: current, search: true);
         }
 
         // A real Unity field keeps its icon, Missing display, ping and double-click behavior; only its picker button is intercepted.
@@ -72,7 +73,7 @@ namespace RiseOn.Transition.Editor {
             if (title) GUI.contentColor = Color.clear;
             EditorGUI.BeginChangeCheck();
             GUI.SetNextControlName(controlName);
-            var next = EditorGUI.ObjectField(rect, current, fieldType, true);
+            var next = PickerOpening.AssetNativeField(rect, current, fieldType);
             GUI.contentColor = color;
             if (EditorGUI.EndChangeCheck() && (!next || convert(next))) pick(next ? convert(next) : null);
             if (title) {

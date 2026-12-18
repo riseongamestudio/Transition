@@ -12,8 +12,7 @@ namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class ReviewRound3Tests {
         [TearDown] public void CloseTestWindows() {
-            foreach (var picker in Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>()) picker.Close();
-            foreach (var window in Resources.FindObjectsOfTypeAll<AssetTestWindow>()) window.Close();
+            // EditorResources owns only resources allocated by this leaf.
         }
 
         [Test] public void ColdBracketAssemblyLoadsThroughThePublicAssemblyNameAPI() {
@@ -113,7 +112,7 @@ namespace RiseOn.Transition.Tests {
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
             static AssetTarget Child(GameObject parent) { var child = EditorResourcesAttribute.Keep(new GameObject("Content")); child.transform.SetParent(parent.transform); return child.AddComponent<AssetTarget>(); }
         }
-        [UnityEngine.TestTools.UnityTest] public System.Collections.IEnumerator NoneTargetPickerMapsAndUndoesEveryOwner() {
+        [UnityEngine.TestTools.UnityTest] public System.Collections.IEnumerator NoneTargetPickerCallbackMapsAndUndoesEveryOwner() {
             var a = EditorResourcesAttribute.Keep(new GameObject("A")); var b = EditorResourcesAttribute.Keep(new GameObject("B")); var left = a.AddComponent<AssetUseHost>(); var right = b.AddComponent<AssetUseHost>(); var ta = a.AddComponent<AssetTarget>(); var tb = b.AddComponent<AssetTarget>();
             left.assigned.Source = right.assigned.Source = left.supplied.Source = right.supplied.Source = TransitionSource.Custom;
             left.assigned.Custom.Targets.Add(null); right.assigned.Custom.Targets.Add(null);
@@ -122,17 +121,20 @@ namespace RiseOn.Transition.Tests {
             try {
                 var property = tree.EnumerateTree(true).First(value => value.ValueEntry?.TypeOfValue == typeof(ITransitionTarget));
                 var drawer = new NoneTargetDrawer(); drawer.Initialize(property);
-                tree.DelayActionUntilRepaint(() => NoneTargetDrawer.ShowPicker(drawer, new Rect(40, 40, 340, 20)));
-                yield return PublicPickerInput.WaitForOpen(window);
-                var picker = Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>().Single();
+                using var opening = new CapturedPicker<(Object Holder, Type Type)>();
+                NoneTargetDrawer.ShowPicker(drawer, new Rect(40, 40, 340, 20));
+                Assert.That(opening.Opens, Is.EqualTo(1));
+                var choice = opening.Choices.Single(value => value.Value.Holder == ta && value.Value.Type == typeof(AssetTarget));
+                Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
                 Undo.IncrementCurrentGroup();
-                yield return PublicPickerInput.Choose(nameof(AssetTarget));
+                opening.Select(choice.Value);
+                Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
                 for (var i = 0; i < 8; i++) { window.Repaint(); yield return null; }
                 Assert.That(((IUntypedTarget)left.assigned.Custom.Targets[0]).Object, Is.SameAs(ta)); Assert.That(((IUntypedTarget)right.assigned.Custom.Targets[0]).Object, Is.SameAs(tb));
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
                 for (var i = 0; i < 4; i++) { window.Repaint(); yield return null; }
                 Assert.That(left.assigned.Custom.Targets[0], Is.Null); Assert.That(right.assigned.Custom.Targets[0], Is.Null);
-            } finally { window.Tree = null; window.Close(); foreach (var picker in Resources.FindObjectsOfTypeAll<RiseOn.Core.Editor.SearchWindow.ChoiceSearchWindow>()) picker.Close(); Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
+            } finally { window.Tree = null; window.Close(); Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
         [Test] public void ActualCustomAddCallbackMapsEveryOwner() {
             var a = EditorResourcesAttribute.Keep(new GameObject("A")); var b = EditorResourcesAttribute.Keep(new GameObject("B")); var left = a.AddComponent<AssetUseHost>(); var right = b.AddComponent<AssetUseHost>(); var ta = a.AddComponent<AssetTarget>(); var tb = b.AddComponent<AssetTarget>();
