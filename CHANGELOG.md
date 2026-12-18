@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.2] - 2026-12-19
+
+- Release the Unity 6000.7 Odin Inspector 4.1 update under `ODIN_INSPECTOR_4_1`.
+
+
 ## [2.0.0] - 2026-12-17
 
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
