@@ -12,9 +12,9 @@
     "Editor"
   ],
   "defineConstraints": [
-    "TRANSITION_SUPPORT_ADDRESSABLES",
-    "ODIN_INSPECTOR_4"
-  ],
+  "TRANSITION_SUPPORT_ADDRESSABLES",
+  "ODIN_INSPECTOR_4_1"
+],
   "versionDefines": [
     {
       "name": "com.unity.addressables",

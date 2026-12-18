@@ -11,7 +11,7 @@
     "TestAssemblies"
   ],
   "defineConstraints": [
-    "UNITY_INCLUDE_TESTS",
-    "ODIN_INSPECTOR_4"
-  ]
+  "UNITY_INCLUDE_TESTS",
+  "ODIN_INSPECTOR_4_1"
+]
 }
