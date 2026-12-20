@@ -29,7 +29,7 @@
 ## Installation
 
 <!-- riseon:self-install -->
-"com.riseon.transition": "2.0.0"
+"com.riseon.transition": "2.0.2"
 Install from `https://github.com/riseongamestudio/Transition.git` or copy the package folder into `Packages/com.riseon.transition` with `file:com.riseon.transition`; Unity resolves the declared dependencies.
 <!-- /riseon:self-install -->
 
