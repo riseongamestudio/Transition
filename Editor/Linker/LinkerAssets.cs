@@ -9,11 +9,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
-#if UNITY_6000_7_OR_NEWER
 using ObjectId = UnityEngine.EntityId;
-#else
-using ObjectId = System.Int32;
-#endif
 
 namespace RiseOn.Transition.Editor {
     /// <summary>Lets Unity load build inputs, including merged prefab overrides, without changing the open scenes.</summary>
