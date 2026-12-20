@@ -189,25 +189,6 @@ namespace RiseOn.Transition.Editor {
         // elements. Keep walking every container/reference array; only prune proven scalar data.
 
         internal static bool EnterChildren(SerializedProperty property) {
-
-            if (!property.isArray || property.propertyType is SerializedPropertyType.String) return true;
-
-            if (property.arraySize is 0) return false;
-
-            using var element = property.GetArrayElementAtIndex(0);
-
-            return element.propertyType is not (SerializedPropertyType.Integer or SerializedPropertyType.Boolean
-
-                or SerializedPropertyType.Float or SerializedPropertyType.String or SerializedPropertyType.Character
-
-                or SerializedPropertyType.Enum);
-
-        }
-
-        // Primitive array elements cannot contain Unity object references, managed references or
-        // transition fields. In particular, font/texture byte payloads can contain millions of
-        // elements. Keep walking every container/reference array; only prune proven scalar data.
-        internal static bool EnterChildren(SerializedProperty property) {
             if (!property.isArray || property.propertyType is SerializedPropertyType.String) return true;
             if (property.arraySize is 0) return false;
             using var element = property.GetArrayElementAtIndex(0);
