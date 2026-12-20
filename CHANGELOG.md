@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.3] - 2026-12-20
+
+### Changed
+
+- Remove pre-Unity 6000.7 object ID aliases; Editor linker and player graph tracking use EntityId directly.
+
 ## [2.0.2] - 2026-12-19
 
 - Release the Unity 6000.7 Odin Inspector 4.1 update under `ODIN_INSPECTOR_4_1`.
