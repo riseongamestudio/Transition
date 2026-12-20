@@ -87,10 +87,7 @@ namespace RiseOn.Transition.Editor {
             }).ToArray();
             var count = next.Sum(value => value.Lost);
             if (!TransitionAssetEditing.ConfirmTypeChange(selected.Select(asset => asset.TargetType), type, count, confirm, unresolvedNames: selected.Select(asset => asset.targetType.ToString()))) return false;
-            TransitionAssetEditing.Edit(selected, "Change Transition Type", () => {
-                foreach (var value in selected) value.targetType = new SerType(type);
-                foreach (var value in next) value.Asset.transition = TransitionAssetEditing.Retarget(value.Asset.transition, type, out _);
-            }, tree);
+            TransitionAssetEditing.ChangeTypes(selected, type, tree);
             tree.UpdateTree(); Repaint();
 
             return true;

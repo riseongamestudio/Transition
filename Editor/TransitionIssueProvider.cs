@@ -7,7 +7,15 @@ using UnityEditor;
 namespace RiseOn.Transition.Editor {
     [InitializeOnLoad]
     internal static class TransitionIssueProviderRegistration {
-        static TransitionIssueProviderRegistration() { ProviderRegistry.Register(new TransitionIssueProvider()); }
+        static TransitionIssueProviderRegistration() {
+            var actions = new List<ICoreAction>();
+            ProviderRegistry.Register<TransitionCreateInput>(new TransitionAssetAction(TransitionAssetAction.Create), actions);
+            ProviderRegistry.Register<TransitionDuplicateInput>(new TransitionAssetAction(TransitionAssetAction.Duplicate), actions);
+            ProviderRegistry.Register<TransitionRetargetInput>(new TransitionAssetAction(TransitionAssetAction.Retarget), actions);
+            ProviderRegistry.Register<TransitionAssetInput>(new TransitionAssetAction(TransitionAssetAction.Check), actions);
+            ProviderRegistry.Register<TransitionAssetInput>(new TransitionAssetAction(TransitionAssetAction.Save), actions);
+            ProviderRegistry.Register(new TransitionIssueProvider(), actions.ToArray());
+        }
     }
     // Real broken-use diagnostics; this runtime library has no invented settings asset.
     internal sealed class TransitionIssueProvider : IIssueProvider {

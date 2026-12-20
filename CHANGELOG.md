@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.4] - 2026-12-20
+
+### Added
+
+- Add typed headless `transition.asset.create`, `duplicate`, `retarget`, `check`, and `save` actions backed by the official Transition authoring APIs.
+- Add preview-bound revision, graph/dependency, file-footprint and disk-readback protection, explicit node-loss consent, package read-only enforcement, no-op handling, and rollback of files and dirty authoring state.
+- Add standalone Editor coverage for Single/Priority List creation, detached duplication, retargeting, validation, stale-plan rejection, package protection, unrelated-dirty preservation, and write-failure recovery.
+
+### Changed
+
+- Pin `com.riseon.core` 8.0.21 for the Unity 6000.7 package.
+
 ## [2.0.3] - 2026-12-20
 
 ### Changed

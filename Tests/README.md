@@ -2,7 +2,7 @@
 
 Enable `com.riseon.transition` and `com.riseon.serialization` in the host manifest's
 `testables` list and reference both packages by `file:` while developing. Use
-Unity 6000.7.0f1 for the fixture setup, `com.riseon.core` 8.0.0,
+Unity 6000.7.0f1 for the fixture setup, `com.riseon.core` 8.0.21,
 `com.riseon.core.litmotion` 4.0.0, and the other dependency versions in `package.json`.
 Check compatibility with the supported Editor versions declared by `package.json`.
 Run each package's EditMode and PlayMode suite separately with the official
@@ -11,7 +11,7 @@ version, XML results, process exit and cleanup receipt for each run.
 EditMode GUI tests need an Editor with graphics and a real window event loop.
 Hosted picker input waits for a row inside both its owned host and public panel hit area, then sends one complete press/release. The test retains the row with KeepOpen; it does not prove native dropdown close timing. Closed pickers fail before waiting. Captured requests prove callbacks and scheduling, not native selectors or modal dialogs.
 
-SinglePickerPanel reflects the Core 8.0.0 content-building implementation for hosted tests. Check CreateGUI, reparenting, focus and rendered pixels in a graphics-capable host. Callback tests exercise request routing and scheduling separately from native selector and modal-dialog behavior. Capture slots reject overlapping owners and must be released through EditorResourcesAttribute on failure as well as success. Synthetic drag fixtures restore prior drag state through an idempotent resource scope. Select GUI cases only in a graphics-capable host with a real window event loop.
+SinglePickerPanel reflects the Core 8.0.21 content-building implementation for hosted tests. Check CreateGUI, reparenting, focus and rendered pixels in a graphics-capable host. Callback tests exercise request routing and scheduling separately from native selector and modal-dialog behavior. Capture slots reject overlapping owners and must be released through EditorResourcesAttribute on failure as well as success. Synthetic drag fixtures restore prior drag state through an idempotent resource scope. Select GUI cases only in a graphics-capable host with a real window event loop.
 
 ## Fixture project contract
 

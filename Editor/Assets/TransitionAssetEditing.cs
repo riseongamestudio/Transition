@@ -156,23 +156,7 @@ namespace RiseOn.Transition.Editor {
 
             if (!AssetDatabase.IsValidFolder("Assets/Transition")) AssetDatabase.CreateFolder("Assets", "Transition");
 
-            var asset = ScriptableObject.CreateInstance<TransitionSingle>();
-
-            asset.name = "Transition Single";
-
-            asset.targetType = new SerType(type);
-
-            asset.transition = Retarget(null, type, out _);
-
-            AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/Transition Single.asset"));
-
-            Undo.RegisterCreatedObjectUndo(asset, "Create Transition Single");
-
-            Selection.activeObject = asset;
-
-            EditorGUIUtility.PingObject(asset);
-
-            return asset;
+            return (TransitionSingle)CreateAt(type, TransitionAssetKind.Single, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/Transition Single.asset"), true);
 
         }
 
@@ -182,20 +166,36 @@ namespace RiseOn.Transition.Editor {
 
             if (!AssetDatabase.IsValidFolder("Assets/Transition")) AssetDatabase.CreateFolder("Assets", "Transition");
 
-            var copy = Object.Instantiate(asset);
+            return DuplicateAt(asset, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/" + Path.GetFileName(AssetDatabase.GetAssetPath(asset))), true);
 
-            copy.name = asset.name;
+        }
 
-            AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath("Assets/Transition/" + Path.GetFileName(AssetDatabase.GetAssetPath(asset))));
-
-            Undo.RegisterCreatedObjectUndo(copy, "Duplicate Transition Asset");
-
-            Selection.activeObject = copy;
-
-            EditorGUIUtility.PingObject(copy);
-
+        // Explicit paths and optional navigation let the CLI share the Inspector's workflow.
+        internal static TransitionAsset CreateAt(Type type, TransitionAssetKind kind, string path, bool select = false) {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            TransitionAsset asset = kind == TransitionAssetKind.Single ? ScriptableObject.CreateInstance<TransitionSingle>() : ScriptableObject.CreateInstance<TransitionPriorityList>();
+            asset.name = kind == TransitionAssetKind.Single ? "Transition Single" : "Transition Priority List";
+            asset.targetType = new SerType(type);
+            if (asset is TransitionSingle single) single.transition = Retarget(null, type, out _);
+            AssetDatabase.CreateAsset(asset, path);
+            Undo.RegisterCreatedObjectUndo(asset, "Create Transition Asset");
+            if (select) { Selection.activeObject = asset; EditorGUIUtility.PingObject(asset); }
+            return asset;
+        }
+        internal static TransitionAsset DuplicateAt(TransitionAsset asset, string path, bool select = false) {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            var copy = Object.Instantiate(asset); copy.name = asset.name;
+            AssetDatabase.CreateAsset(copy, path); Undo.RegisterCreatedObjectUndo(copy, "Duplicate Transition Asset");
+            if (select) { Selection.activeObject = copy; EditorGUIUtility.PingObject(copy); }
             return copy;
-
+        }
+        internal static void ChangeTypes(TransitionAsset[] selected, Type type, PropertyTree tree = null) {
+            Edit(selected, "Change Transition Type", () => {
+                foreach (var value in selected) value.targetType = new SerType(type);
+                foreach (var single in selected.OfType<TransitionSingle>()) single.transition = Retarget(single.transition, type, out _);
+            }, tree);
         }
 
 
