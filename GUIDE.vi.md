@@ -23,7 +23,7 @@
 - Unity 6000.7.
 - Odin Inspector đã được cài trong project.
 - `com.riseon.serialization` 5.0.0.
-- `com.riseon.core` 8.0.0 và `com.riseon.core.litmotion` 4.0.0.
+- `com.riseon.core` 8.0.21 và `com.riseon.core.litmotion` 4.0.0.
 - LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.7.0 và Mono.Cecil 1.11.6 theo khai báo trong `package.json`.
 
 ## Cài đặt
@@ -77,7 +77,7 @@ Phiên bản 2.0.0 thay đổi định danh package, namespace và assembly. Đ�
 
 ## Phát triển
 
-Chạy các bước kiểm tra package theo [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Code sản phẩm dùng API picker đã khai báo của Core 8.0.0. Helper SinglePickerPanel của test dùng reflection vào phần dựng nội dung nội bộ của Core; ABI riêng của test này không phải API mở rộng được hỗ trợ. Đọc [Tests/README.md](Tests/README.md) để thiết lập test và đáp ứng yêu cầu chạy GUI.
+Chạy các bước kiểm tra package theo [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Code sản phẩm dùng API picker đã khai báo của Core 8.0.21. Helper SinglePickerPanel của test dùng reflection vào phần dựng nội dung nội bộ của Core; ABI riêng của test này không phải API mở rộng được hỗ trợ. Đọc [Tests/README.md](Tests/README.md) để thiết lập test và đáp ứng yêu cầu chạy GUI.
 
 ## Giấy phép
 

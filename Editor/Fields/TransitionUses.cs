@@ -249,6 +249,9 @@ namespace RiseOn.Transition.Editor {
 
         internal static SettingsIssue[] BuildIssues(IEnumerable<string> paths) => Scan(paths).ToArray();
 
+        // Explicit asset inspection does not silently skip definitions stored under Editor.
+        internal static SettingsIssue[] InspectAsset(TransitionAsset asset) => Issues(asset, AssetDatabase.GetAssetPath(asset), null).ToArray();
+
         internal static void ValidateBuild(IEnumerable<string> paths) {
 
             Validate(BuildIssues(paths));

@@ -1,6 +1,6 @@
 # Player linker verification
 
-Use a fresh Unity 6000.7.0f1 project with Odin, Core 8.0.0,
+Use a fresh Unity 6000.7.0f1 project with Odin, Core 8.0.21,
 Core.LitMotion 4.0.0, Addressables and both sealed packages in `testables`.
 The builder validates RiseOn versions against the sealed package manifests.
 Check the resolved lock file, redirect build output paths into the
