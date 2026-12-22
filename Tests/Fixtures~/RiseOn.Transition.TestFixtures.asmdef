@@ -6,6 +6,10 @@
     "LitMotion"
   ],
   "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Sirenix.OdinInspector.Attributes.dll"
+  ],
   "autoReferenced": false,
   "optionalUnityReferences": [
     "TestAssemblies"
