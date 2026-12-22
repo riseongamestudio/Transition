@@ -1,7 +1,5 @@
 # RiseOn.Transition
 
-[English](README.md) | [Vietnamese](GUIDE.vi.md)
-
 ## Contents
 
 - [Overview](#overview)
