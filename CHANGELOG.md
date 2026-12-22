@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.1.0] - 2026-12-23
 
 - Applying a NaN or infinite progress throws `ArgumentException`.
 

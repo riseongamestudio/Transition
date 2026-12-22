@@ -43,7 +43,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.transition": "2.0.4"
+    "com.riseon.transition": "2.1.0"
   }
 }
 ```
