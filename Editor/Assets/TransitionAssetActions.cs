@@ -67,11 +67,49 @@ namespace RiseOn.Transition.Editor {
                 }
                 if (prepared.blocked) return new ActionResult { status = "needsInput", errorCode = "needsInput", warnings = prepared.warnings, issuesAfter = prepared.asset != null ? Inspect(prepared.asset) : null };
                 if (!prepared.changed) return new ActionResult { status = "noOp" };
-                return Write(prepared);
+                return Write(prepared, Descriptor.id);
             } catch (ArgumentException) { return Error("invalidInput"); }
             catch (InvalidOperationException) { return Error("needsInput"); }
             catch (IOException) { return Error("writeFailed"); }
             catch (UnauthorizedAccessException) { return Error("writeFailed"); }
+
+            static ActionResult Write(Prepared prepared, string id) {
+                var before = prepared.changes.ToDictionary(change => change.path, change => File.Exists(change.path) ? File.ReadAllBytes(change.path) : null, StringComparer.OrdinalIgnoreCase);
+                var directories = ParentDirectories(prepared.path).ToDictionary(path => path, Directory.Exists);
+                var owner = prepared.asset;
+                var json = owner != null ? EditorJsonUtility.ToJson(owner) : null;
+                var dirty = owner != null && EditorUtility.IsDirty(owner);
+                Undo.IncrementCurrentGroup(); var undo = Undo.GetCurrentGroup();
+                try {
+                    if (id == Create) owner = TransitionAssetEditing.CreateAt(prepared.type, prepared.kind, prepared.path);
+                    else if (id == Duplicate) owner = TransitionAssetEditing.DuplicateAt(prepared.source, prepared.path);
+                    else if (id == Retarget && (owner.TargetType != prepared.type || owner is TransitionSingle && owner.Error != null))
+                        TransitionAssetEditing.ChangeTypes(new[] { owner }, prepared.type);
+                    Undo.FlushUndoRecordObjects(); Undo.CollapseUndoOperations(undo);
+            #if UNITY_INCLUDE_TESTS
+                    beforePersist?.Invoke();
+            #endif
+                    AssetDatabase.SaveAssetIfDirty(owner);
+                    if (EditorUtility.IsDirty(owner) || !File.Exists(prepared.path)) throw new IOException("The transition definition was not persisted.");
+                    var actual = prepared.changes.Select(change => new FileChange(change.path, Hash(before[change.path]), FileHash(change.path), before[change.path] == null ? "create" : "update"))
+                        .Where(change => change.beforeHash != change.afterHash).ToList();
+                    return new ActionResult { status = actual.Count == 0 ? "noOp" : "applied", changed = actual.Count > 0, changes = actual, warnings = prepared.warnings, issuesAfter = Inspect(owner) };
+                } catch {
+                    Undo.RevertAllDownToGroup(undo);
+                    if (prepared.asset == null && AssetDatabase.LoadMainAssetAtPath(prepared.path) != null) AssetDatabase.DeleteAsset(prepared.path);
+                    foreach (var pair in before) {
+                        if (pair.Value == null) { if (File.Exists(pair.Key)) File.Delete(pair.Key); }
+                        else if (!File.Exists(pair.Key) || !File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value)) File.WriteAllBytes(pair.Key, pair.Value);
+                    }
+                    foreach (var directory in directories.Where(pair => !pair.Value).OrderByDescending(pair => pair.Key.Length))
+                        if (Directory.Exists(directory.Key) && !Directory.EnumerateFileSystemEntries(directory.Key).Any()) Directory.Delete(directory.Key);
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                    if (prepared.asset != null) { EditorJsonUtility.FromJsonOverwrite(json, prepared.asset); if (dirty) EditorUtility.SetDirty(prepared.asset); else EditorUtility.ClearDirty(prepared.asset); }
+                    throw;
+                }
+            }
+
+            static ActionResult Error(string code) => new() { status = code, errorCode = code, message = code == "stalePlan" ? "Transition input, authoring or reviewed files changed. Preview again." : code == "writeFailed" ? "The reviewed transition files could not be persisted. Check file access and preview again." : "Use valid typed input, explicit project output paths and a reviewed node-loss decision outside Play mode." };
         }
         string Parse(string json, out object input) {
             input = Descriptor.id switch {
@@ -122,94 +160,59 @@ namespace RiseOn.Transition.Editor {
             result.state = GraphState(new[] { result.asset, result.source });
             if (result.changed && Descriptor.id != Check) result.changes = Footprint(result.path);
             return result;
-        }
-        ActionResult Write(Prepared prepared) {
-            var before = prepared.changes.ToDictionary(change => change.path, change => File.Exists(change.path) ? File.ReadAllBytes(change.path) : null, StringComparer.OrdinalIgnoreCase);
-            var directories = ParentDirectories(prepared.path).ToDictionary(path => path, Directory.Exists);
-            var owner = prepared.asset;
-            var json = owner != null ? EditorJsonUtility.ToJson(owner) : null;
-            var dirty = owner != null && EditorUtility.IsDirty(owner);
-            Undo.IncrementCurrentGroup(); var undo = Undo.GetCurrentGroup();
-            try {
-                if (Descriptor.id == Create) owner = TransitionAssetEditing.CreateAt(prepared.type, prepared.kind, prepared.path);
-                else if (Descriptor.id == Duplicate) owner = TransitionAssetEditing.DuplicateAt(prepared.source, prepared.path);
-                else if (Descriptor.id == Retarget && (owner.TargetType != prepared.type || owner is TransitionSingle && owner.Error != null))
-                    TransitionAssetEditing.ChangeTypes(new[] { owner }, prepared.type);
-                Undo.FlushUndoRecordObjects(); Undo.CollapseUndoOperations(undo);
-#if UNITY_INCLUDE_TESTS
-                beforePersist?.Invoke();
-#endif
-                AssetDatabase.SaveAssetIfDirty(owner);
-                if (EditorUtility.IsDirty(owner) || !File.Exists(prepared.path)) throw new IOException("The transition definition was not persisted.");
-                var actual = prepared.changes.Select(change => new FileChange(change.path, Hash(before[change.path]), FileHash(change.path), before[change.path] == null ? "create" : "update"))
-                    .Where(change => change.beforeHash != change.afterHash).ToList();
-                return new ActionResult { status = actual.Count == 0 ? "noOp" : "applied", changed = actual.Count > 0, changes = actual, warnings = prepared.warnings, issuesAfter = Inspect(owner) };
-            } catch {
-                Undo.RevertAllDownToGroup(undo);
-                if (prepared.asset == null && AssetDatabase.LoadMainAssetAtPath(prepared.path) != null) AssetDatabase.DeleteAsset(prepared.path);
-                foreach (var pair in before) {
-                    if (pair.Value == null) { if (File.Exists(pair.Key)) File.Delete(pair.Key); }
-                    else if (!File.Exists(pair.Key) || !File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value)) File.WriteAllBytes(pair.Key, pair.Value);
-                }
-                foreach (var directory in directories.Where(pair => !pair.Value).OrderByDescending(pair => pair.Key.Length))
-                    if (Directory.Exists(directory.Key) && !Directory.EnumerateFileSystemEntries(directory.Key).Any()) Directory.Delete(directory.Key);
-                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-                if (prepared.asset != null) { EditorJsonUtility.FromJsonOverwrite(json, prepared.asset); if (dirty) EditorUtility.SetDirty(prepared.asset); else EditorUtility.ClearDirty(prepared.asset); }
-                throw;
+
+            static TransitionAsset Required(TransitionAsset asset) {
+                if (asset == null || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset))) throw new ArgumentException("A persistent transition asset is required.");
+                return asset;
             }
-        }
-        static TransitionAsset Required(TransitionAsset asset) {
-            if (asset == null || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset))) throw new ArgumentException("A persistent transition asset is required.");
-            return asset;
-        }
-        static TransitionAsset Existing(string path) {
-            var asset = AssetDatabase.LoadAssetAtPath<TransitionAsset>(path);
-            if (asset == null && (File.Exists(path) || Directory.Exists(path) || File.Exists(path + ".meta"))) throw new InvalidOperationException("The asset output path is occupied.");
-            return asset;
-        }
-        static string OutputPath(string path) {
-            if (string.IsNullOrWhiteSpace(path) || !path.StartsWith("Assets/", StringComparison.Ordinal) || !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)
-                || path.Contains('\\') || path.Split('/').Any(part => part is "" or "." or ".." || part.StartsWith(".", StringComparison.Ordinal) || part.TrimEnd(' ', '.') != part || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new ArgumentException("Use an explicit project-relative Assets/*.asset path without traversal.");
-            foreach (var parent in ParentDirectories(path)) if (File.Exists(parent) || !Directory.Exists(parent) && File.Exists(parent + ".meta")) throw new InvalidOperationException("An output parent path is occupied.");
-            return path;
+            static TransitionAsset Existing(string path) {
+                var asset = AssetDatabase.LoadAssetAtPath<TransitionAsset>(path);
+                if (asset == null && (File.Exists(path) || Directory.Exists(path) || File.Exists(path + ".meta"))) throw new InvalidOperationException("The asset output path is occupied.");
+                return asset;
+            }
+            static string OutputPath(string path) {
+                if (string.IsNullOrWhiteSpace(path) || !path.StartsWith("Assets/", StringComparison.Ordinal) || !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)
+                    || path.Contains('\\') || path.Split('/').Any(part => part is "" or "." or ".." || part.StartsWith(".", StringComparison.Ordinal) || part.TrimEnd(' ', '.') != part || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new ArgumentException("Use an explicit project-relative Assets/*.asset path without traversal.");
+                foreach (var parent in ParentDirectories(path)) if (File.Exists(parent) || !Directory.Exists(parent) && File.Exists(parent + ".meta")) throw new InvalidOperationException("An output parent path is occupied.");
+                return path;
+            }
+            static Type TargetType(string value) {
+                var found = TransitionAssetEditing.TargetTypes().Where(type => type.FullName == value || type.AssemblyQualifiedName == value).ToArray();
+                return found.Length == 1 ? found[0] : throw new ArgumentException("Select a closed Player-compatible target by full or assembly-qualified type name.");
+            }
+            static List<FileChange> Footprint(string path) => new[] { path, path + ".meta" }.Concat(ParentDirectories(path).Where(parent => !File.Exists(parent + ".meta")).Select(parent => parent + ".meta"))
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(item => item, StringComparer.Ordinal).Select(item => new FileChange(item, FileHash(item), "", File.Exists(item) ? "update" : "create")).ToList();
+            static string GraphState(IEnumerable<TransitionAsset> roots) {
+                var pending = new Queue<TransitionAsset>(roots.Where(asset => asset != null)); var seen = new HashSet<TransitionAsset>();
+                while (pending.Count > 0) {
+                    var asset = pending.Dequeue(); if (!seen.Add(asset)) continue;
+                    using var serialized = new SerializedObject(asset); using var property = serialized.GetIterator(); var enter = true; var references = new HashSet<long>();
+                    while (property.Next(enter)) {
+                        enter = PlayerGraph.EnterChildren(property);
+                        if (property.propertyType == SerializedPropertyType.ManagedReference && !references.Add(property.managedReferenceId)) enter = false;
+                        if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue is TransitionAsset dependency) pending.Enqueue(dependency);
+                    }
+                }
+                return Hash(Encoding.UTF8.GetBytes(string.Join("\n", seen.OrderBy(AssetDatabase.GetAssetPath, StringComparer.Ordinal).Select(asset => {
+                    var path = AssetDatabase.GetAssetPath(asset); return path + ":" + FileHash(path) + ":" + FileHash(path + ".meta") + ":" + AssetDatabase.GetAssetDependencyHash(path) + ":" + EditorJsonUtility.ToJson(asset);
+                }))));
+            }
+            // Unity assigns fresh managed-reference IDs when a graph is cloned. They are
+            // storage identities, not authored data, so exclude only those IDs from the
+            // duplicate idempotency comparison.
+            static string StableJson(Object asset) {
+                var json = Regex.Replace(EditorJsonUtility.ToJson(asset), "(\\\"(?:rid|refId|managedReferenceId)\\\"\\s*:\\s*)-?\\d+", "$10");
+                return Regex.Replace(json, "\\\"m_Name\\\":\\\"[^\\\"]*\\\"", "\\\"m_Name\\\":\\\"\\\"");
+            }
         }
         static IEnumerable<string> ParentDirectories(string path) {
             for (var parent = Path.GetDirectoryName(path)?.Replace('\\', '/'); parent != null && parent.StartsWith("Assets/", StringComparison.Ordinal); parent = Path.GetDirectoryName(parent)?.Replace('\\', '/')) yield return parent;
-        }
-        static Type TargetType(string value) {
-            var found = TransitionAssetEditing.TargetTypes().Where(type => type.FullName == value || type.AssemblyQualifiedName == value).ToArray();
-            return found.Length == 1 ? found[0] : throw new ArgumentException("Select a closed Player-compatible target by full or assembly-qualified type name.");
-        }
-        static List<FileChange> Footprint(string path) => new[] { path, path + ".meta" }.Concat(ParentDirectories(path).Where(parent => !File.Exists(parent + ".meta")).Select(parent => parent + ".meta"))
-            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(item => item, StringComparer.Ordinal).Select(item => new FileChange(item, FileHash(item), "", File.Exists(item) ? "update" : "create")).ToList();
-        static string GraphState(IEnumerable<TransitionAsset> roots) {
-            var pending = new Queue<TransitionAsset>(roots.Where(asset => asset != null)); var seen = new HashSet<TransitionAsset>();
-            while (pending.Count > 0) {
-                var asset = pending.Dequeue(); if (!seen.Add(asset)) continue;
-                using var serialized = new SerializedObject(asset); using var property = serialized.GetIterator(); var enter = true; var references = new HashSet<long>();
-                while (property.Next(enter)) {
-                    enter = PlayerGraph.EnterChildren(property);
-                    if (property.propertyType == SerializedPropertyType.ManagedReference && !references.Add(property.managedReferenceId)) enter = false;
-                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue is TransitionAsset dependency) pending.Enqueue(dependency);
-                }
-            }
-            return Hash(Encoding.UTF8.GetBytes(string.Join("\n", seen.OrderBy(AssetDatabase.GetAssetPath, StringComparer.Ordinal).Select(asset => {
-                var path = AssetDatabase.GetAssetPath(asset); return path + ":" + FileHash(path) + ":" + FileHash(path + ".meta") + ":" + AssetDatabase.GetAssetDependencyHash(path) + ":" + EditorJsonUtility.ToJson(asset);
-            }))));
         }
         static IssueSnapshot Inspect(TransitionAsset asset) => new() { issues = SettingsIssueProjection.DescribeAll("transition", TransitionUses.InspectAsset(asset)
             .Select(issue => issue.WithPrivateIdentity("asset.invalid", "The selected transition definition or one of its active nested fields is invalid."))).ToList() };
         string Evidence(string input, Prepared prepared, List<FileChange> files) => Hash(Encoding.UTF8.GetBytes(Descriptor.id + "\n" + input + "\n" + prepared.state + "\n" + prepared.changed + ":" + prepared.blocked + ":" + prepared.lost + "\n"
             + (files == null ? "invalid" : string.Join("\n", files.Select(file => file == null ? "invalid" : file.path + ":" + file.beforeHash + ":" + file.afterHash + ":" + file.operation)))));
         static string FileHash(string path) => File.Exists(path) ? Hash(File.ReadAllBytes(path)) : "";
-        // Unity assigns fresh managed-reference IDs when a graph is cloned. They are
-        // storage identities, not authored data, so exclude only those IDs from the
-        // duplicate idempotency comparison.
-        static string StableJson(Object asset) {
-            var json = Regex.Replace(EditorJsonUtility.ToJson(asset), "(\\\"(?:rid|refId|managedReferenceId)\\\"\\s*:\\s*)-?\\d+", "$10");
-            return Regex.Replace(json, "\\\"m_Name\\\":\\\"[^\\\"]*\\\"", "\\\"m_Name\\\":\\\"\\\"");
-        }
         static string Hash(byte[] bytes) { if (bytes == null) return ""; using var hash = SHA256.Create(); return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(); }
-        static ActionResult Error(string code) => new() { status = code, errorCode = code, message = code == "stalePlan" ? "Transition input, authoring or reviewed files changed. Preview again." : code == "writeFailed" ? "The reviewed transition files could not be persisted. Check file access and preview again." : "Use valid typed input, explicit project output paths and a reviewed node-loss decision outside Play mode." };
     }
 }

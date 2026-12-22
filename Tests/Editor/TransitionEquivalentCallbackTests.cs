@@ -14,7 +14,6 @@ namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionEquivalentCallbackTests {
         const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly string[] routes = {"BoundMove","BoundRemove","UnboundMove","UnboundRemove","TargetMove","TargetRemove","BranchMove","BranchRemove","TargetAdd","BranchAdd","NoneNode","NoneTarget","TargetPreset","TargetChange","TargetReplace","TargetObject","AssignedAsset","AssignedTarget","SuppliedAsset","AssignedSource","SuppliedSource"};
         static IEnumerable<TestCaseData> Routes() => routes.Select(r => new TestCaseData(r).SetName("{m}_"+r));
         static IEnumerable<TestCaseData> Revocations() => routes.SelectMany(r => Enumerable.Range(0,3).Select(m => new TestCaseData(r,m).SetName("{m}_"+r+new[]{"Disabled","Reenabled","Disposed"}[m])));
@@ -43,16 +42,11 @@ namespace RiseOn.Transition.Tests {
             try { foreach(var capture in captures)capture.Dispose(); foreach(var value in drawers)if(value is IDisposable owned)owned.Dispose(); }
             finally {captures.Clear();drawers.Clear();GUI.enabled=oldEnabled;}
         }
-        static object Call(object owner,string name,params object[] args) {
-            var type=owner as Type ?? owner.GetType();
-            var method=type.GetMethods(Static).Single(m => (m.Name==name || m.Name.Contains("g__"+name+"|")) && m.GetParameters().Length==args.Length);
-            return method.Invoke(null,args);
-        }
-        static TransitionInput Input(object owner) => (TransitionInput)owner.GetType().GetField("input",Instance)?.GetValue(owner);
+        static TransitionInput Input(object owner) => DrawerAccess.Input(owner);
         object Make(Type type,InspectorProperty prop) {
             var value=Activator.CreateInstance(type);drawers.Add(value);
-            type.GetMethod("Initialize",Instance,null,new[]{typeof(InspectorProperty)},null).Invoke(value,new object[]{prop});
-            Input(value)?.Update(prop);return value;
+            ((OdinDrawer)value).Initialize(prop);
+            Input(value).Update(prop);return value;
         }
         void Bind(string selected) {
             route=selected; var name=selected.StartsWith("Bound")?nameof(host.transition): selected.StartsWith("Unbound")?nameof(host.unbound): selected.StartsWith("Target")?nameof(host.target): selected.StartsWith("Branch")?nameof(host.branch): selected=="NoneNode"?nameof(host.noneNode):selected=="NoneTarget"?nameof(host.noneTarget):selected.StartsWith("Assigned")?nameof(host.assigned):nameof(host.supplied);
@@ -92,44 +86,56 @@ namespace RiseOn.Transition.Tests {
         }
         T Keep<T>(T capture) where T:IDisposable {captures.Add(capture);return capture;}
         static Rect Under => new(0,0,200,20);
+        Action<int,int> MoveRequest() => drawer switch {
+            TransitionDrawer value => TransitionDrawer.MoveRequest(value),
+            TransitionUnboundTargetDrawer<AssetTarget> value => TransitionUnboundTargetDrawer<AssetTarget>.MoveRequest(value),
+            TransitionTargetDrawer<AssetTarget> value => TransitionTargetDrawer<AssetTarget>.MoveRequest(value),
+            TransitionBranchDrawer<Transform,Transform> value => TransitionBranchDrawer<Transform,Transform>.MoveRequest(value),
+            _ => throw new InvalidOperationException("No list on " + drawer.GetType())
+        };
+        Action<int> RemoveRequest() => drawer switch {
+            TransitionDrawer value => TransitionDrawer.RemoveRequest(value),
+            TransitionUnboundTargetDrawer<AssetTarget> value => TransitionUnboundTargetDrawer<AssetTarget>.RemoveRequest(value),
+            TransitionTargetDrawer<AssetTarget> value => TransitionTargetDrawer<AssetTarget>.RemoveRequest(value),
+            TransitionBranchDrawer<Transform,Transform> value => TransitionBranchDrawer<Transform,Transform>.RemoveRequest(value),
+            _ => throw new InvalidOperationException("No list on " + drawer.GetType())
+        };
         Action Open() {
-            if(route.EndsWith("Move")) {var move=(Action<int,int>)Call(drawer,"MoveRequest",drawer);return ()=>move(0,1);}
-            if(route.EndsWith("Remove")) {var remove=(Action<int>)Call(drawer,"RemoveRequest",drawer);return ()=>remove(0);}
+            if(route.EndsWith("Move")) {var move=MoveRequest();return ()=>move(0,1);}
+            if(route.EndsWith("Remove")) {var remove=RemoveRequest();return ()=>remove(0);}
             if(route=="TargetAdd"||route=="BranchAdd"||route=="NoneNode") {
-                var picker=Keep(new CapturedPicker<NodeUtils.Pick>());Call(drawer,route=="NoneNode"?"ShowPicker":"ShowAdd",drawer,Under);
+                var picker=Keep(new CapturedPicker<NodeUtils.Pick>());
+                if(route=="NoneNode")NoneNodeDrawer<AssetTarget>.ShowPicker((NoneNodeDrawer<AssetTarget>)drawer,Under);
+                else if(route=="TargetAdd")TransitionTargetDrawer<AssetTarget>.ShowAdd((TransitionTargetDrawer<AssetTarget>)drawer,Under);
+                else TransitionBranchDrawer<Transform,Transform>.ShowAdd((TransitionBranchDrawer<Transform,Transform>)drawer,Under);
                 var name=route=="BranchAdd"?"localPosition":nameof(AssetTarget.Value);
                 var choice=picker.Choices.Select(c=>c.Value).Single(v=>v!=null&&!v.IsBranch&&v.Member.Name==name);
                 Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select(choice);
             }
             if(route=="NoneTarget"||route=="TargetChange"||route=="TargetReplace") {
                 var picker=Keep(new CapturedPicker<(Object Holder,Type Type)>());
-                if(route=="NoneTarget")Call(drawer,"ShowPicker",drawer,Under);else Call(drawer,"ShowType",drawer,Under,route=="TargetReplace");
+                if(route=="NoneTarget")NoneTargetDrawer.ShowPicker((NoneTargetDrawer)drawer,Under);else TransitionTargetDrawer<AssetTarget>.ShowType((TransitionTargetDrawer<AssetTarget>)drawer,Under,route=="TargetReplace");
                 Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select((other,typeof(AssetTarget)));
             }
             if(route=="TargetPreset") {
-                var picker=Keep(new CapturedPicker<TransitionTargetPreset>());Call(drawer,"ShowPresets",drawer,Under);
+                var picker=Keep(new CapturedPicker<TransitionTargetPreset>());TransitionTargetDrawer<AssetTarget>.ShowPresets((TransitionTargetDrawer<AssetTarget>)drawer,Under);
                 var preset=EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<TransitionTargetPreset>());preset.name="Native target preset";
                 var role=new TransitionTarget<AssetTarget>(null);role.Add(v=>v.Value,Modifier(4));preset.target=role;
                 Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select(preset);
             }
-            if(route=="TargetObject") {var picked=(Action<Object[]>)Call(drawer,"ObjectPicked",drawer);return ()=>picked(new Object[]{other});}
+            if(route=="TargetObject") {var picked=TransitionTargetDrawer<AssetTarget>.ObjectPicked((TransitionTargetDrawer<AssetTarget>)drawer);return ()=>picked(new Object[]{other});}
             if(route=="AssignedTarget") {
-                var picker=Keep(new CapturedPicker<Object>());CallField("OpenTarget",property,asset,Under);Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select(other);
+                var picker=Keep(new CapturedPicker<Object>());TransitionFieldDrawing.OpenTarget(property,asset,Under,input);Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select(other);
             }
             if(route.EndsWith("Source")) {
-                var pick=(Action<Enum>)CallField("SourcePicked",property);return ()=>pick(TransitionSource.Custom);
+                var pick=TransitionFieldDrawing.SourcePicked(property,input);return ()=>pick(TransitionSource.Custom);
             }
             {
                 var picker=Keep(new CapturedPicker<(TransitionAsset Asset,bool Create)>());
-                bool assigned=route=="AssignedAsset";CallField("OpenAsset",property,assigned?null:typeof(AssetTarget),assigned,Under);
+                bool assigned=route=="AssignedAsset";TransitionFieldDrawing.OpenAsset(property,assigned?null:typeof(AssetTarget),assigned,Under,input);
                 var value=EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<TransitionSingle>());if(assigned)value.Set(new TransitionUnboundTarget<GameObject>());else value.Set(new TransitionUnboundTarget<AssetTarget>());
                 Assert.That(picker.Opens,Is.EqualTo(1));return ()=>picker.Select((value,false));
             }
-        }
-        object CallField(string name,params object[] args) {
-            var method=typeof(TransitionFieldDrawing).GetMethods(Static).Single(m=>m.Name==name);
-            var all=args.ToList();if(method.GetParameters().Length==args.Length+1)all.Add(input);
-            return method.Invoke(null,all.ToArray());
         }
         [TestCaseSource(nameof(Revocations))]public void RevokeBeforeCompletion(string selected,int mode) {
             Bind(selected);var pick=Open();int count=Queue().Count;Revoke(mode);pick();
@@ -174,7 +180,7 @@ namespace RiseOn.Transition.Tests {
                 return value;
             }));
             picker=Keep(new CapturedPicker<(TransitionAsset Asset,bool Create)>());
-            CallField("OpenAsset",property,assigned?null:typeof(AssetTarget),assigned,Under);
+            TransitionFieldDrawing.OpenAsset(property,assigned?null:typeof(AssetTarget),assigned,Under,input);
             Assert.That(picker.Opens,Is.EqualTo(1));calls=()=>created;
         }
         [TestCase(false)] [TestCase(true)] [Category("TRCreation")]

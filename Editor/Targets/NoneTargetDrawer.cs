@@ -15,7 +15,7 @@ namespace RiseOn.Transition.Editor {
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
     internal sealed class NoneTargetDrawer : OdinValueDrawer<ITransitionTarget>, IDisposable {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
 
         protected override bool CanDrawValueProperty(InspectorProperty property) {

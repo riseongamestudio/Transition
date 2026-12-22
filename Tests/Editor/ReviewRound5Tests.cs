@@ -98,11 +98,12 @@ namespace RiseOn.Transition.Tests {
                     if (!callers.TryGetValue(called.FullName, out var values)) callers.Add(called.FullName, values = new());
                     values.Add(Root(method));
                 }
-                System.IO.File.WriteAllLines("Library/SingleCallerAudit.txt", methods.Where(method => !method.IsConstructor
+                System.IO.File.WriteAllLines("Library/SingleCallerAudit.txt", methods.Where(method => !method.IsConstructor && !IsTest(method)
                     && (method.IsPrivate || method.IsAssembly) && !method.Name.StartsWith("<", StringComparison.Ordinal))
                     .Select(method => method.FullName + "\t" + (callers.TryGetValue(method.FullName, out var values)
                         ? string.Join(" | ", values.Where(caller => caller != Root(method)).OrderBy(value => value, StringComparer.Ordinal)) : string.Empty)));
-                var single = methods.Where(method => (method.IsPrivate || method.IsAssembly) && !method.IsConstructor && !method.IsGetter && !method.IsSetter
+                // Test assemblies count as callers, but only shipped helpers are audited.
+                var single = methods.Where(method => !IsTest(method) && (method.IsPrivate || method.IsAssembly) && !method.IsConstructor && !method.IsGetter && !method.IsSetter
                     && !method.Name.StartsWith("<", StringComparison.Ordinal)
                     && method.CustomAttributes.All(attribute => attribute.AttributeType.Name is "IteratorStateMachineAttribute" or "AsyncStateMachineAttribute")
                     && callers.TryGetValue(method.FullName, out var values) && values.Where(caller => caller != Root(method)).Count() is 1
@@ -111,6 +112,11 @@ namespace RiseOn.Transition.Tests {
                     .Select(method => method.FullName).ToArray();
                 Assert.That(single, Is.Empty, "A single-function implementation helper belongs inside its serving function, including iterator helpers.");
             } finally { foreach (var module in modules) module.Dispose(); }
+
+            static bool IsTest(MethodDefinition method) {
+                var name = method.Module.Assembly.Name.Name;
+                return name.Contains(".Tests", StringComparison.Ordinal) || name.EndsWith("Tests", StringComparison.Ordinal);
+            }
 
             // Lambdas and iterator/async bodies belong to their source function. Counting
             // their generated methods separately can hide a helper serving only that function.

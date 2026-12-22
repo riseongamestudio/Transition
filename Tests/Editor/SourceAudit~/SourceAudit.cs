@@ -313,6 +313,17 @@ internal static class SourceAudit {
                 ("System.Reflection.Assembly.GetTypes", "assembly.GetTypes()") or ("System.Type.GetConstructor", "type.GetConstructor(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,Type.EmptyTypes,null)")
                 or ("System.Activator.CreateInstance", "Activator.CreateInstance(type,true)");
             if ((file, symbol, site) is ("Editor/SerType/SerTypeCatalog.cs", "System.Reflection.Assembly.GetTypes", "assembly.GetTypes()")) return true;
+            // Tests drive Unity, Odin and Core window internals that have no typed access.
+            if ((file, owner, symbol, site) is
+                ("Tests/Editor/SinglePickerPanel.cs", "Choices", "System.Type.GetMethod", "typeof(ChoiceSearchWindow).GetMethod(\"Prepare\",BindingFlags.Instance|BindingFlags.NonPublic)")
+                or ("Tests/Editor/SinglePickerPanel.cs", "Get" or "Set", "System.Type.GetField", "typeof(SearchWindow).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)")
+                or ("Tests/Editor/SinglePickerPanel.cs", "Invoke", "System.Type.GetMethod", "type.GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly)")
+                or ("Tests/Editor/TransitionEquivalentCallbackTests.cs" or "Tests/Editor/TransitionPickerLifetimeTests.cs", "Queue", "System.Type.GetField", "type.GetField(\"delayedRepaintActions\",Instance|BindingFlags.DeclaredOnly)")
+                or ("Tests/Editor/TransitionInputRegressionTests.cs", "Queue", "System.Type.GetField", "type.GetField(\"delayedRepaintActions\",PrivateInstance|BindingFlags.DeclaredOnly)")
+                or ("Tests/Editor/TransitionResidualLifetimeTests.cs", "Queue", "System.Type.GetField", "t.GetField(\"delayedRepaintActions\",I|BindingFlags.DeclaredOnly)")
+                or ("Tests/Editor/TransitionPickerLifetimeTests.cs", "OpenPreset", "System.Type.GetProperty", "typeof(GenericMenu).GetProperty(\"menuItems\",Instance)")
+                or ("Tests/Editor/TransitionPickerLifetimeTests.cs", "OpenPreset", "System.Type.GetField", "value.GetType().GetField(\"content\",Instance)" or "item.GetType().GetField(\"func\",Instance)"))
+                return true;
             if (nonPublic) return false;
             // Public members of generated game fixtures do not have C# identifiers or references.
             return (file, symbol, site) is

@@ -15,7 +15,7 @@ namespace RiseOn.Transition.Editor {
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
     internal sealed class TransitionBranchDrawer<T, U> : OdinValueDrawer<TransitionBranch<T, U>>, IDisposable where T : class where U : class {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
 
         private const float AddWidth = 18f;
@@ -57,11 +57,6 @@ namespace RiseOn.Transition.Editor {
                 if (isBroken) GUIHelper.PopContentColor();
             }
 
-            static void ShowAdd(TransitionBranchDrawer<T, U> @this, Rect button) {
-                var edit = @this.input.Capture(@this.Property);
-                NodeUtils.ShowAdd(button, typeof(U), true, make => edit( () => NodeUtils.Add(@this.Property, value => (TransitionBranch<T, U>)value, make)));
-            }
-
             static string FindError(string path) {
                 if (string.IsNullOrEmpty(path)) return "No path is picked.";
 
@@ -71,24 +66,29 @@ namespace RiseOn.Transition.Editor {
 
                 return null;
             }
+        }
 
-            static Action<int, int> MoveRequest(TransitionBranchDrawer<T, U> @this) {
+        internal static void ShowAdd(TransitionBranchDrawer<T, U> @this, Rect button) {
+            var edit = @this.input.Capture(@this.Property);
+            NodeUtils.ShowAdd(button, typeof(U), true, make => edit( () => NodeUtils.Add(@this.Property, value => (TransitionBranch<T, U>)value, make)));
+        }
+
+        internal static Action<int, int> MoveRequest(TransitionBranchDrawer<T, U> @this) {
             var revision = @this.input.Revision;
             return (from, to) => {
                 if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
             };
-            }
-
-            static Action<int> RemoveRequest(TransitionBranchDrawer<T, U> @this) {
-            var revision = @this.input.Revision;
-            return index => {
-                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
-            };
-            }
 
             static void Move(TransitionBranchDrawer<T, U> @this, int from, int to) {
                 @this.input.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, from, to));
             }
+        }
+
+        internal static Action<int> RemoveRequest(TransitionBranchDrawer<T, U> @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
 
             static void Remove(TransitionBranchDrawer<T, U> @this, int index) {
                 @this.input.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionBranch<T, U>)value).nodes, index));

@@ -15,7 +15,6 @@ namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionInputRegressionTests {
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
-        private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
         private GameObject root;
         private DrawerAuditHost host;
         private AssetTarget target;
@@ -40,7 +39,7 @@ namespace RiseOn.Transition.Tests {
             bound = new TransitionDrawer(); bound.Initialize(property);
             unbound = new TransitionUnboundTargetDrawer<AssetTarget>();
             unbound.Initialize(tree.GetPropertyAtPath(nameof(DrawerAuditHost.unbound)));
-            input = Input(bound); input.Update(property);
+            input = bound.input; input.Update(property);
         }
 
         [TearDown] public void Teardown() {
@@ -51,13 +50,17 @@ namespace RiseOn.Transition.Tests {
             }
         }
 
-        private static TransitionInput Input(object drawer) =>
-            (TransitionInput)drawer.GetType().GetField("input", PrivateInstance).GetValue(drawer);
-        private static void Call(object drawer, string method, params object[] args) {
-            var types = args.Select(value => value.GetType()).ToArray();
-            var member = drawer.GetType().GetMethod(method, PrivateStatic, null, types, null);
-            Assert.That(member, Is.Not.Null, "Production method contract changed: " + method);
-            member.Invoke(null, args);
+        private void BeginPreview(bool free) {
+            if (free) TransitionUnboundTargetDrawer<AssetTarget>.BeginPreview(unbound, target);
+            else TransitionDrawer.BeginPreview(bound);
+        }
+        private void ApplyPreview(bool free, float t) {
+            if (free) TransitionUnboundTargetDrawer<AssetTarget>.Apply(unbound, t);
+            else TransitionDrawer.Apply(bound, t);
+        }
+        private void EndPreview(bool free) {
+            if (free) unbound.EndPreview();
+            else bound.EndPreview();
         }
         private object Begin(bool free) {
             object drawer;
@@ -65,31 +68,29 @@ namespace RiseOn.Transition.Tests {
                 host.unbound.Add(value => value.Value,
                     new AdditionModifier<object, float>(new ConstantSource<float>(4f), LitMotion.Ease.Linear));
                 tree.UpdateTree(); drawer = unbound;
-                Assert.That(Input(drawer).Update(tree.GetPropertyAtPath(nameof(DrawerAuditHost.unbound))), Is.True);
-                Call(drawer, "BeginPreview", drawer, target);
+                Assert.That(unbound.input.Update(tree.GetPropertyAtPath(nameof(DrawerAuditHost.unbound))), Is.True);
             } else {
                 host.transition.Add(target).Add(value => value.Value,
                     new AdditionModifier<object, float>(new ConstantSource<float>(4f), LitMotion.Ease.Linear));
                 tree.UpdateTree(); drawer = bound;
-                Assert.That(Input(drawer).Update(property), Is.True);
-                Call(drawer, "BeginPreview", drawer);
+                Assert.That(bound.input.Update(property), Is.True);
             }
-            Call(drawer, "Apply", drawer, .25f);
+            BeginPreview(free);
+            ApplyPreview(free, .25f);
             Assert.That(target.Value, Is.EqualTo(15f), "Real drawer, target, modifier and preview journal must apply.");
             return drawer;
         }
 
         [TestCase(false)] [TestCase(true)]
         public void ActualPreviewEndRestoresJournalAndCanRestart(bool free) {
-            var drawer = Begin(free);
-            drawer.GetType().GetMethod("EndPreview", PrivateInstance).Invoke(drawer, null);
+            Begin(free);
+            EndPreview(free);
             Assert.That(target.Value, Is.EqualTo(12f));
             // Start the same journal again without adding a second modifier.
-            if (free) Call(drawer, "BeginPreview", drawer, target);
-            else Call(drawer, "BeginPreview", drawer);
-            Call(drawer, "Apply", drawer, .75f);
+            BeginPreview(free);
+            ApplyPreview(free, .75f);
             Assert.That(target.Value, Is.EqualTo(13f));
-            drawer.GetType().GetMethod("EndPreview", PrivateInstance).Invoke(drawer, null);
+            EndPreview(free);
             Assert.That(target.Value, Is.EqualTo(12f));
         }
 
@@ -99,24 +100,23 @@ namespace RiseOn.Transition.Tests {
             ((IDisposable)drawer).Dispose();
             Assert.That(target.Value, Is.EqualTo(12f));
             var prop = tree.GetPropertyAtPath(free ? nameof(DrawerAuditHost.unbound) : nameof(DrawerAuditHost.transition));
-            Assert.That(Input(drawer).CanEdit(prop), Is.False);
+            Assert.That(DrawerAccess.Input(drawer).CanEdit(prop), Is.False);
             ((IDisposable)drawer).Dispose();
             Assert.That(target.Value, Is.EqualTo(12f));
         }
 
         [Test] public void DisabledDropRestoresActualPreviewAndClearsHighlight() {
             Begin(false);
-            var highlight = typeof(TransitionDrawer).GetField("isDropHighlighted", PrivateInstance);
-            highlight.SetValue(bound, true); GUI.enabled = false;
+            bound.isDropHighlighted = true; GUI.enabled = false;
             // This production branch returns before any Event/DragAndDrop/drawing API.
             TransitionDrawer.HandleDrop(bound, EventType.DragPerform, new Rect(0, 0, 200, 20));
             Assert.That(target.Value, Is.EqualTo(12f));
-            Assert.That(highlight.GetValue(bound), Is.False);
+            Assert.That(bound.isDropHighlighted, Is.False);
             Assert.That(host.transition.Targets.Count, Is.EqualTo(1));
         }
 
         private void Open(CapturedPicker<(Object Holder, Type Type)> picker) {
-            Call(bound, "ShowTypes", bound, new Rect(0, 0, 200, 20), new Object[] { root });
+            TransitionDrawer.ShowTypes(bound, new Rect(0, 0, 200, 20), new Object[] { root });
             Assert.That(picker.Opens, Is.EqualTo(1));
         }
         private IList Queue() {

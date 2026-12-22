@@ -192,6 +192,8 @@ namespace RiseOn.Transition.Tests {
             if (ExtraDraw is not null) { ExtraDraw(); return; }
             if (Inspector) { Inspector.OnInspectorGUI(); return; }
             if (DrawFoldOnly && FoldProperty is not null) {
+                // As the production Inspector draws a package asset.
+                using var browsing = new TransitionAssetEditor.BrowsingScope(FoldProperty.Tree, true);
                 GUI.enabled = !ReadOnly;
                 TransitionHeaderUtils.Draw(FoldProperty, new Rect(0, 0, position.width, 22), new GUIContent("Value"), new GUIContent("float"), EditorStyles.label);
                 GUI.enabled = true; return;

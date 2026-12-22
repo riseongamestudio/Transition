@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace RiseOn.Transition.Editor {
     internal sealed class TransitionPriorityDrawer : OdinValueDrawer<TransitionPriority>, IDisposable {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
         internal static bool ShowFoldoutArrow(int sharedCount) => sharedCount > 0;
         private readonly SectionRows rows = new();
@@ -168,7 +168,7 @@ namespace RiseOn.Transition.Editor {
                 drawer.selected = priority.items.Count - 1;
             });
         }
-        private static void Change(TransitionPriorityDrawer drawer, string label, Action<TransitionPriority> action) {
+        internal static void Change(TransitionPriorityDrawer drawer, string label, Action<TransitionPriority> action) {
             var group = Undo.GetCurrentGroup();
             drawer.input.Run(drawer.Property, () => {
                 TransitionAssetEditing.Edit(drawer.Property.Tree.WeakTargets.OfType<UnityEngine.Object>(), label, () => {

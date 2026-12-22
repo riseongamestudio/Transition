@@ -29,8 +29,8 @@ namespace RiseOn.Transition.Editor {
 
         private readonly SectionRows list = new();
 
-        private readonly TransitionInput input = new();
-        private bool isDropHighlighted;
+        internal readonly TransitionInput input = new();
+        internal bool isDropHighlighted;
 
         private Rect headerRect;
         internal Action<Rect> pendingWindow;
@@ -96,20 +96,6 @@ namespace RiseOn.Transition.Editor {
                 return false;
             }
 
-            // The GameObject and the type the new target targets, or Null first, for a target to set up later; closing the window adds nothing.
-            static void ShowAdd(TransitionDrawer @this, Rect button) {
-                var choices = TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object)
-                    .Select(choice => new SearchChoice<(Object Holder, Type Type)?>(choice.Path, choice.Value, choice.DisabledReason, choice.Icon, choice.LabelSearch, choice.FolderIcon))
-                    .Prepend(SearchChoice<(Object Holder, Type Type)?>.None());
-                var revision = @this.input.Revision;
-                PickerOpening.Open(button, "Target", choices, ((Object Holder, Type Type)? choice) => {
-                    if (!@this.input.CanEdit(@this.Property, revision)) return;
-                    @this.Run(() => {
-                        if (@this.input.CanEdit(@this.Property, revision)) Add(@this, choice?.Holder, choice?.Type);
-                    });
-                });
-            }
-
             // A null type adds a None target.
 
             // A window asked for outside any drawing, such as from a menu, opens on the next layout under the header.
@@ -121,19 +107,33 @@ namespace RiseOn.Transition.Editor {
                 open(@this.headerRect);
             }
 
-            static Action<int, int> MoveRequest(TransitionDrawer @this) {
+            // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID while objects come and go.
+            static void DrawPreview(TransitionDrawer @this, Rect rect, bool canPreview) {
+                if (!@this.input.Update(@this.Property)) @this.EndPreview();
+                @this.input.DrawPreview(@this.Property, rect, canPreview, previewTooltip,
+                    () => BeginPreview(@this), t => Apply(@this, t), @this.EndPreview);
+            }
+        }
+
+        // The GameObject and the type the new target targets, or Null first, for a target to set up later; closing the window adds nothing.
+        internal static void ShowAdd(TransitionDrawer @this, Rect button) {
+            var choices = TargetTypeUtils.ListHierarchyChoices(@this.Property.Tree.WeakTargets[0] as Object)
+                .Select(choice => new SearchChoice<(Object Holder, Type Type)?>(choice.Path, choice.Value, choice.DisabledReason, choice.Icon, choice.LabelSearch, choice.FolderIcon))
+                .Prepend(SearchChoice<(Object Holder, Type Type)?>.None());
+            var revision = @this.input.Revision;
+            PickerOpening.Open(button, "Target", choices, ((Object Holder, Type Type)? choice) => {
+                if (!@this.input.CanEdit(@this.Property, revision)) return;
+                @this.Run(() => {
+                    if (@this.input.CanEdit(@this.Property, revision)) Add(@this, choice?.Holder, choice?.Type);
+                });
+            });
+        }
+
+        internal static Action<int, int> MoveRequest(TransitionDrawer @this) {
             var revision = @this.input.Revision;
             return (from, to) => {
                 if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
             };
-            }
-
-            static Action<int> RemoveRequest(TransitionDrawer @this) {
-            var revision = @this.input.Revision;
-            return index => {
-                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
-            };
-            }
 
             static void Move(TransitionDrawer @this, int from, int to) {
                 @this.input.Run(@this.Property, () => {
@@ -151,6 +151,13 @@ namespace RiseOn.Transition.Editor {
                     @this.ValueEntry.Values.ForceMarkDirty();
                 });
             }
+        }
+
+        internal static Action<int> RemoveRequest(TransitionDrawer @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
 
             static void Remove(TransitionDrawer @this, int index) {
                 @this.input.Run(@this.Property, () => {
@@ -169,20 +176,13 @@ namespace RiseOn.Transition.Editor {
         }
 
         // Every object goes back to exactly how it was before the preview, whatever t = 1 would give.
-        private void EndPreview() {
+        internal void EndPreview() {
             input.End();
             TransitionPreview.End(this);
         }
 
-        // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID while objects come and go.
-        internal static void DrawPreview(TransitionDrawer @this, Rect rect, bool canPreview) {
-            if (!@this.input.Update(@this.Property)) @this.EndPreview();
-            @this.input.DrawPreview(@this.Property, rect, canPreview, previewTooltip,
-                () => BeginPreview(@this), t => Apply(@this, t), @this.EndPreview);
-        }
-
         // Every selected value at once, as each writes its own objects.
-        static void BeginPreview(TransitionDrawer @this) {
+        internal static void BeginPreview(TransitionDrawer @this) {
             var transitions = Enumerable.Range(0, @this.ValueEntry.ValueCount).Select(i => @this.ValueEntry.Values[i]).Where(transition => transition is not null).ToList();
             var writes = new List<(object Instance, MemberInfo Member)>();
             foreach (var target in transitions.SelectMany(transition => transition.targets).OfType<IUntypedTarget>()) target.ListWrites(writes);
@@ -192,7 +192,7 @@ namespace RiseOn.Transition.Editor {
             }, writes, transitions);
         }
 
-        static void Apply(TransitionDrawer @this, float t) {
+        internal static void Apply(TransitionDrawer @this, float t) {
             TransitionPreview.Apply(@this, t);
         }
 
@@ -227,7 +227,7 @@ namespace RiseOn.Transition.Editor {
         }
 
         // One window for every object, each in a folder of its own name when there are several; each pick adds one target.
-        static void ShowTypes(TransitionDrawer @this, Rect under, Object[] sources) {
+        internal static void ShowTypes(TransitionDrawer @this, Rect under, Object[] sources) {
             var choices = sources.Where(source => source).SelectMany(source => TargetTypeUtils.ListChoices(source, sources.Length is > 1 ? $"{source.name}/" : string.Empty));
             var revision = @this.input.Revision;
             PickerOpening.Open(under, "Target As", choices, ((Object Holder, Type Type) choice) => {

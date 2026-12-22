@@ -19,7 +19,6 @@ namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionResidualLifetimeTests {
         const BindingFlags I=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
-        const BindingFlags S=BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public;
         static readonly string[] routes={"PriorityType","BlockPick","PriorityChange","BlockAssign"};
         static IEnumerable<TestCaseData> Routes()=>routes.Select(r=>new TestCaseData(r).SetCategory(r.StartsWith("Block")?"TRBlock":"TRPriority").SetName("{m}_"+r));
         static IEnumerable<TestCaseData> Pickers()=>routes.Take(2).Select(r=>new TestCaseData(r).SetCategory(r.StartsWith("Block")?"TRBlock":"TRPriority").SetName("{m}_"+r));
@@ -40,23 +39,22 @@ namespace RiseOn.Transition.Tests {
             tree=EditorResourcesAttribute.Tree(EditorResourcesAttribute.Serialized(host));tree.UpdateTree();
         }
         [TearDown]public void Teardown(){try{foreach(var capture in captures)capture.Dispose();if(drawer is IDisposable d)d.Dispose();}finally{GUI.enabled=enabled;captures.Clear();}}
-        object Make(Type type,InspectorProperty prop){if(type==typeof(TransitionBlockAttributeDrawer)){var actual=prop.GetActiveDrawerChain().BakedDrawerArray.OfType<TransitionBlockAttributeDrawer>().Single();Input(actual)?.Update(prop);return actual;}var value=Activator.CreateInstance(type);type.GetMethod("Initialize",I,null,new[]{typeof(InspectorProperty)},null).Invoke(value,new object[]{prop});Input(value)?.Update(prop);return value;}
-        static TransitionInput Input(object d)=>(TransitionInput)d.GetType().GetField("input",I)?.GetValue(d);
+        object Make(Type type,InspectorProperty prop){if(type==typeof(TransitionBlockAttributeDrawer)){var actual=prop.GetActiveDrawerChain().BakedDrawerArray.OfType<TransitionBlockAttributeDrawer>().Single();Input(actual).Update(prop);return actual;}var value=Activator.CreateInstance(type);((OdinDrawer)value).Initialize(prop);Input(value).Update(prop);return value;}
+        static TransitionInput Input(object d)=>DrawerAccess.Input(d);
         void Bind(string r){route=r;property=tree.GetPropertyAtPath(r.StartsWith("Priority")?nameof(host.priority):nameof(host.block));drawer=Make(r.StartsWith("Priority")?typeof(TransitionPriorityDrawer):typeof(TransitionBlockAttributeDrawer),property);input=Input(drawer);before=State();}
         string State()=>route.StartsWith("Priority")?string.Join(",",host.priority.Items.Select(v=>v.Source+":"+v.TargetType?.FullName)):host.block.TryEvaluate(0,null,out var value)?value.ToString():"invalid";
-        static object Call(object owner,string name,params object[] args){var type=owner as Type??owner.GetType();var method=type.GetMethods(S).Single(m=>(m.Name==name||m.Name.Contains("g__"+name+"|"))&&m.GetParameters().Length==args.Length);return method.Invoke(null,args);}
         IList Queue(){for(var t=tree.GetType();t!=null;t=t.BaseType){var f=t.GetField("delayedRepaintActions",I|BindingFlags.DeclaredOnly);if(f!=null)return(IList)f.GetValue(tree);}throw new Exception("Actual Odin repaint queue changed.");}
         void Drain(){var queue=Queue();var work=queue.Cast<Action>().ToArray();queue.Clear();foreach(var action in work)action();}
         void Revoke(int mode){if(mode==2){if(drawer is IDisposable d)d.Dispose();return;}GUI.enabled=false;input?.Update(property);if(mode==1){GUI.enabled=true;input?.Update(property);}}
         Action Open(){
-            if(route=="PriorityChange")return()=>Call(drawer,"Change",drawer,"Residual owner edit",(Action<TransitionPriority>)(p=>p.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<GameObject>()))));
-            if(route=="BlockAssign")return()=>Call(drawer,"Assign",drawer,typeof(ConstantSource<float>));
+            if(route=="PriorityChange")return()=>TransitionPriorityDrawer.Change((TransitionPriorityDrawer)drawer,"Residual owner edit",p=>p.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<GameObject>())));
+            if(route=="BlockAssign")return()=>TransitionBlockAttributeDrawer.Assign((TransitionBlockAttributeDrawer)drawer,typeof(ConstantSource<float>));
             if(route=="PriorityType"){
                 var picker=new CapturedPicker<Type>();captures.Add(picker);TransitionPriorityDrawer.OpenInlineType((TransitionPriorityDrawer)drawer,0,new Rect(0,0,200,20),typeof(AssetTarget));Assert.That(picker.Opens,Is.EqualTo(1));return()=>picker.Select(typeof(GameObject));
             }
             Action<Type> select=null;int opened=0;
             captures.Add(GenericTypeCapture.Own((rect,type,rule,picked,title)=>{opened++;Assert.That(type,Is.EqualTo(typeof(ITransitionSource<object,float>)));select=picked;}));
-            Call(drawer,"Pick",drawer,new Rect(0,0,200,20));Assert.That(opened,Is.EqualTo(1));Assert.That(select,Is.Not.Null);return()=>select(typeof(ConstantSource<float>));
+            TransitionBlockAttributeDrawer.Pick((TransitionBlockAttributeDrawer)drawer,new Rect(0,0,200,20));Assert.That(opened,Is.EqualTo(1));Assert.That(select,Is.Not.Null);return()=>select(typeof(ConstantSource<float>));
         }
         [TestCaseSource(nameof(RevokePickers))]public void RevokedPickerDoesNotEnqueue(string r,int mode){Bind(r);var select=Open();var count=Queue().Count;Revoke(mode);select();Assert.That(Queue().Count,Is.EqualTo(count));Drain();Assert.That(State(),Is.EqualTo(before));}
         [TestCaseSource(nameof(RevokeRoutes))]public void RevokedQueuedEditDoesNotMutate(string r,int mode){Bind(r);var select=Open();select();Assert.That(State(),Is.EqualTo(before));Assert.That(Queue().Count,Is.GreaterThan(0));Revoke(mode);Drain();Assert.That(State(),Is.EqualTo(before));}

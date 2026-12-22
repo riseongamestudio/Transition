@@ -52,6 +52,7 @@ namespace RiseOn.Transition.Tests {
                 Assert.That(message, Does.Contain("2 nodes"));
                 return false;
             });
+            drawer.input.Update(drawer.Property); // Picker callbacks need the permission a draw grants.
             TransitionPriorityDrawer.OpenInlineType(drawer, 0, new Rect(40, 40, 340, 20), typeof(AssetTarget));
             Assert.That(picker.Opens, Is.EqualTo(1));
             Assert.That(picker.Choices.Any(value => value.Value == typeof(GameObject)), Is.True);

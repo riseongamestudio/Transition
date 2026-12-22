@@ -33,7 +33,7 @@ namespace RiseOn.Transition.Editor {
             AddSection(sectionTitle, context => context.Complete(build()));
         }
 
-        private void Prepare<T>(string title, IEnumerable<SearchChoice<T>> choices) {
+        internal void Prepare<T>(string title, IEnumerable<SearchChoice<T>> choices) {
             sectionTitle = title;
             build = () => BuildTree(title, choices);
         }

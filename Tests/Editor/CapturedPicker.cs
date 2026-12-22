@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Transition.Editor;
 using RiseOn.Core.Editor.SearchWindow;
+using RiseOn.Transition.Editor;
+using RiseOn.Transition.TestFixtures;
 using UnityEngine;
 
 namespace RiseOn.Transition.Tests {
@@ -33,5 +34,20 @@ namespace RiseOn.Transition.Tests {
             terminal = true; canceled?.Invoke();
         }
         public void Dispose() { ownership?.Dispose(); ownership = null; picked = null; canceled = null; }
+    }
+    internal static class DrawerAccess {
+        internal static TransitionInput Input(object drawer) => drawer switch {
+            TransitionDrawer value => value.input,
+            TransitionUnboundTargetDrawer<AssetTarget> value => value.input,
+            TransitionTargetDrawer<AssetTarget> value => value.input,
+            TransitionBranchDrawer<Transform, Transform> value => value.input,
+            NoneNodeDrawer<AssetTarget> value => value.input,
+            NoneTargetDrawer value => value.input,
+            AssignedTransitionDrawer value => value.input,
+            SuppliedTransitionDrawer<AssetTarget> value => value.input,
+            TransitionPriorityDrawer value => value.input,
+            TransitionBlockAttributeDrawer value => value.input,
+            _ => throw new InvalidOperationException("No input on " + drawer.GetType())
+        };
     }
 }

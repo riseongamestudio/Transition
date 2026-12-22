@@ -17,7 +17,6 @@ namespace RiseOn.Transition.Tests {
     [EditorResources]
     public sealed class TransitionPickerLifetimeTests {
         const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-        const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         GameObject root;
         DrawerAuditHost host;
         AssetTarget target;
@@ -40,7 +39,7 @@ namespace RiseOn.Transition.Tests {
         }
         InspectorProperty Property(bool free) => tree.GetPropertyAtPath(free ? nameof(DrawerAuditHost.unbound) : nameof(DrawerAuditHost.transition));
         object Drawer(bool free) => free ? (object)unbound : bound;
-        TransitionInput Input(bool free) => (TransitionInput)Drawer(free).GetType().GetField("input", Instance).GetValue(Drawer(free));
+        TransitionInput Input(bool free) => free ? unbound.input : bound.input;
         int Count(bool free) => free ? host.unbound.nodes.Count : host.transition.Targets.Count;
         static IEnumerable<TestCaseData> Routes() {
             foreach (bool free in new[] {false, true}) foreach (bool preset in new[] {false, true})
@@ -64,12 +63,8 @@ namespace RiseOn.Transition.Tests {
         }
         void Drain() { var queue = Queue(); var work = queue.Cast<Action>().ToArray(); queue.Clear(); foreach (var action in work) action(); }
         void OpenAdd(bool free) {
-            var drawer = Drawer(free); var type = drawer.GetType();
-            // C# local functions have compiler-generated names; match the production
-            // signature, supporting a future ordinary method without an extracted model.
-            var method = type.GetMethods(Static).Single(m => (m.Name == "ShowAdd" || m.Name.Contains("g__ShowAdd|")) &&
-                m.GetParameters().Select(p => p.ParameterType).SequenceEqual(new[] {type, typeof(Rect)}));
-            method.Invoke(null, new object[] {drawer, new Rect(0, 0, 200, 20)});
+            if (free) TransitionUnboundTargetDrawer<AssetTarget>.ShowAdd(unbound, new Rect(0, 0, 200, 20));
+            else TransitionDrawer.ShowAdd(bound, new Rect(0, 0, 200, 20));
         }
         void OpenPreset(bool free) {
             var menu = new GenericMenu(); ((IDefinesGenericMenuItems)Drawer(free)).PopulateGenericMenu(Property(free), menu);
@@ -78,8 +73,8 @@ namespace RiseOn.Transition.Tests {
             var items = (IEnumerable)list.GetValue(menu);
             var item = items.Cast<object>().Single(value => ((GUIContent)value.GetType().GetField("content", Instance).GetValue(value)).text == "Apply Preset");
             ((Delegate)item.GetType().GetField("func", Instance).GetValue(item)).DynamicInvoke();
-            var pending = Drawer(free).GetType().GetField("pendingWindow", Instance);
-            var callback = (Action<Rect>)pending.GetValue(Drawer(free)); pending.SetValue(Drawer(free), null);
+            var callback = free ? unbound.pendingWindow : bound.pendingWindow;
+            if (free) unbound.pendingWindow = null; else bound.pendingWindow = null;
             Assert.That(callback, Is.Not.Null); callback(new Rect(0, 0, 200, 20));
         }
         // Opens the actual route, returns its one selected completion and capture owner.

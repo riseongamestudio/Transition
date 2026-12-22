@@ -122,6 +122,7 @@ namespace RiseOn.Transition.Tests {
                 var property = tree.EnumerateTree(true).First(value => value.ValueEntry?.TypeOfValue == typeof(ITransitionTarget));
                 var drawer = new NoneTargetDrawer(); drawer.Initialize(property);
                 using var opening = new CapturedPicker<(Object Holder, Type Type)>();
+                drawer.input.Update(property); // Picker callbacks need the permission a draw grants.
                 NoneTargetDrawer.ShowPicker(drawer, new Rect(40, 40, 340, 20));
                 Assert.That(opening.Opens, Is.EqualTo(1));
                 var choice = opening.Choices.Single(value => value.Value.Holder == ta && value.Value.Type == typeof(AssetTarget));

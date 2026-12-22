@@ -27,7 +27,7 @@ namespace RiseOn.Transition.Editor {
 
         private readonly SectionRows list = new();
 
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
 
         private Rect headerRect;
         internal Action<Rect> pendingWindow;
@@ -106,16 +106,6 @@ namespace RiseOn.Transition.Editor {
                 return current as T;
             }
 
-            static void ShowAdd(TransitionUnboundTargetDrawer<T> @this, Rect button) {
-                var revision = @this.input.Revision;
-                NodeUtils.ShowAdd(button, typeof(T), true, make => {
-                    if (!@this.input.CanEdit(@this.Property, revision)) return;
-                    NodeUtils.Run(@this.Property, () => {
-                        if (@this.input.CanEdit(@this.Property, revision)) NodeUtils.Add(@this.Property, value => (TransitionUnboundTarget<T>)value, make);
-                    });
-                });
-            }
-
             // A window asked for outside any drawing, such as from a menu, opens on the next layout under the header.
             static void OpenPendingWindow(TransitionUnboundTargetDrawer<T> @this) {
                 if (@this.pendingWindow is null || Event.current.type is not EventType.Layout) return;
@@ -125,42 +115,52 @@ namespace RiseOn.Transition.Editor {
                 open(@this.headerRect);
             }
 
-            static Action<int, int> MoveRequest(TransitionUnboundTargetDrawer<T> @this) {
+            // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID.
+            static void DrawPreview(TransitionUnboundTargetDrawer<T> @this, Rect rect, bool canPreview, T target) {
+                if (!@this.input.Update(@this.Property)) @this.EndPreview();
+                @this.input.DrawPreview(@this.Property, rect, canPreview, previewTooltip,
+                    () => BeginPreview(@this, target), t => Apply(@this, t), @this.EndPreview);
+            }
+        }
+
+        internal static void ShowAdd(TransitionUnboundTargetDrawer<T> @this, Rect button) {
+            var revision = @this.input.Revision;
+            NodeUtils.ShowAdd(button, typeof(T), true, make => {
+                if (!@this.input.CanEdit(@this.Property, revision)) return;
+                NodeUtils.Run(@this.Property, () => {
+                    if (@this.input.CanEdit(@this.Property, revision)) NodeUtils.Add(@this.Property, value => (TransitionUnboundTarget<T>)value, make);
+                });
+            });
+        }
+
+        internal static Action<int, int> MoveRequest(TransitionUnboundTargetDrawer<T> @this) {
             var revision = @this.input.Revision;
             return (from, to) => {
                 if (@this.input.CanEdit(@this.Property, revision)) Move(@this, from, to);
             };
-            }
-
-            static Action<int> RemoveRequest(TransitionUnboundTargetDrawer<T> @this) {
-            var revision = @this.input.Revision;
-            return index => {
-                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
-            };
-            }
 
             static void Move(TransitionUnboundTargetDrawer<T> @this, int from, int to) {
                 @this.input.Run(@this.Property, () => NodeUtils.Move(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, from, to));
             }
+        }
+
+        internal static Action<int> RemoveRequest(TransitionUnboundTargetDrawer<T> @this) {
+            var revision = @this.input.Revision;
+            return index => {
+                if (@this.input.CanEdit(@this.Property, revision)) Remove(@this, index);
+            };
 
             static void Remove(TransitionUnboundTargetDrawer<T> @this, int index) {
                 @this.input.Run(@this.Property, () => NodeUtils.Remove(@this.Property, value => ((TransitionUnboundTarget<T>)value).nodes, index));
             }
         }
 
-        private void EndPreview() {
+        internal void EndPreview() {
             input.End();
             TransitionPreview.End(this);
         }
 
-        // The control ID is taken whether the slider shows or not, so a field drawn after the header keeps its own ID.
-        internal static void DrawPreview(TransitionUnboundTargetDrawer<T> @this, Rect rect, bool canPreview, T target) {
-            if (!@this.input.Update(@this.Property)) @this.EndPreview();
-            @this.input.DrawPreview(@this.Property, rect, canPreview, previewTooltip,
-                () => BeginPreview(@this, target), t => Apply(@this, t), @this.EndPreview);
-        }
-
-        static void BeginPreview(TransitionUnboundTargetDrawer<T> @this, T target) {
+        internal static void BeginPreview(TransitionUnboundTargetDrawer<T> @this, T target) {
             var unbound = @this.ValueEntry.SmartValue;
             var writes = new List<(object Instance, MemberInfo Member)>();
             foreach (var node in unbound.nodes.OfType<IUntypedNode>()) node.ListWrites(target, writes);
@@ -168,7 +168,7 @@ namespace RiseOn.Transition.Editor {
             TransitionPreview.Begin(@this, t => unbound.Apply(target, t), writes, new object[] { unbound });
         }
 
-        static void Apply(TransitionUnboundTargetDrawer<T> @this, float t) {
+        internal static void Apply(TransitionUnboundTargetDrawer<T> @this, float t) {
             TransitionPreview.Apply(@this, t);
         }
 

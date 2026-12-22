@@ -21,7 +21,7 @@ namespace RiseOn.Transition.Tests {
                 GUI.enabled = true;
                 Assert.That(TransitionAssetEditor.BrowsingEnabled(a.RootProperty), Is.True);
                 using (new TransitionAssetEditor.BrowsingScope(a, enabled)) {
-                    Assert.That(TransitionAssetEditor.BrowsingEnabled(a.GetPropertyAtPath("priority")), Is.EqualTo(enabled));
+                    Assert.That(TransitionAssetEditor.BrowsingEnabled(a.GetPropertyAtPath(nameof(TransitionPriorityList.priority))), Is.EqualTo(enabled));
                     Assert.That(TransitionAssetEditor.BrowsingEnabled(b.RootProperty), Is.True, "Another inspector/tree must not inherit mutable global state.");
                     using (new TransitionAssetEditor.BrowsingScope(b, false)) {
                         Assert.That(TransitionAssetEditor.BrowsingEnabled(b.RootProperty), Is.False);
@@ -53,7 +53,7 @@ namespace RiseOn.Transition.Tests {
         [TestCase(0, false)] [TestCase(1, true)] [TestCase(3, true)]
         public void EmptyPriorityArrowPolicyDoesNotAlterSerializedListOrFoldState(int count, bool arrow) {
             for (var index = 0; index < count; index++) first.Priority.Items.Add(TransitionPriorityItem.Inline(new TransitionUnboundTarget<GameObject>()));
-            using var tree = PropertyTree.Create(first); tree.UpdateTree(); var property = tree.GetPropertyAtPath("priority");
+            using var tree = PropertyTree.Create(first); tree.UpdateTree(); var property = tree.GetPropertyAtPath(nameof(TransitionPriorityList.priority));
             var before = EditorJsonUtility.ToJson(first); var old = property.State.Expanded;
             try {
                 foreach (var expanded in new[] { false, true }) {

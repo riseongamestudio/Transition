@@ -38,7 +38,7 @@ namespace RiseOn.Transition.Tests {
             var controller = ScriptableObject.CreateInstance<Editor.MemberSearchWindow>();
             var panel = new SinglePickerPanel(controller, width);
             try {
-                typeof(Editor.MemberSearchWindow).GetMethod("Prepare", BindingFlags.Instance | BindingFlags.NonPublic).MakeGenericMethod(typeof(T)).Invoke(controller, new object[] { "Members", choices });
+                controller.Prepare("Members", choices);
                 Set(controller, "onItemSelected", (Action<SearchNode>)(_ => { }));
                 panel.Show(); return panel;
             } catch { panel.Dispose(); throw; }

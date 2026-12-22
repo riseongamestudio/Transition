@@ -32,7 +32,7 @@ namespace RiseOn.Transition.Tests {
             var transitionText = File.ReadAllText(Path.Combine(transitions, "README.md"));
             var transitionOrder = new[] {
                 "Overview", "Requirements", "Installation", "Quick start", "Components",
-                "Runtime and linking", "Change log", "Development", "License"
+                "Headless asset actions", "Runtime and linking", "Change log", "Development", "License"
             };
             var transitionContent = new[] {
                 ("Overview", "com.riseon.transition"),

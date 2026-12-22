@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace RiseOn.Transition.Editor {
     internal sealed class AssignedTransitionDrawer : OdinValueDrawer<AssignedTransition>, IDisposable {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
         protected override void DrawPropertyLayout(GUIContent label) {
             input.Update(Property);
@@ -19,7 +19,7 @@ namespace RiseOn.Transition.Editor {
     }
 
     internal sealed class SuppliedTransitionDrawer<T> : OdinValueDrawer<SuppliedTransition<T>>, IDisposable where T : class {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
         protected override void DrawPropertyLayout(GUIContent label) {
             input.Update(Property);

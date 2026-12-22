@@ -11,7 +11,7 @@ namespace RiseOn.Transition.Editor {
     /// </summary>
     [DrawerPriority(0, 0, 2001)]
     internal sealed class NoneNodeDrawer<T> : OdinValueDrawer<ITransitionNode<T>>, IDisposable where T : class {
-        private readonly TransitionInput input = new();
+        internal readonly TransitionInput input = new();
         public void Dispose() => input.Invalidate();
 
         protected override bool CanDrawValueProperty(InspectorProperty property) {
@@ -30,14 +30,13 @@ namespace RiseOn.Transition.Editor {
             ReferenceFieldUtils.Draw(Property, field, id, "None", (field) => ShowPicker(this, field));
 
             if (serialized is not null) EditorGUI.EndProperty();
-
-            static void ShowPicker(NoneNodeDrawer<T> @this, Rect field) {
-                var edit = @this.input.Capture(@this.Property);
-                NodeUtils.ShowAdd(field, typeof(T), true, make => edit( () => {
-                    TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Value", _ => make());
-                }));
-            }
         }
 
+        internal static void ShowPicker(NoneNodeDrawer<T> @this, Rect field) {
+            var edit = @this.input.Capture(@this.Property);
+            NodeUtils.ShowAdd(field, typeof(T), true, make => edit( () => {
+                TransitionAssetEditing.AssignValues(@this.Property, "Change Transition Value", _ => make());
+            }));
+        }
     }
 }
