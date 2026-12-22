@@ -96,6 +96,7 @@ namespace RiseOn.Transition {
         }
 
         public void Apply(T target, float t) {
+            if (!float.IsFinite(t)) throw new ArgumentException("Progress must be finite.", nameof(t));
             TransitionMixer.Run((Root: this, Target: target, Progress: t), static state => {
                 var (root, target, t) = state;
                 if (target is null || target is Object unity && !unity) {

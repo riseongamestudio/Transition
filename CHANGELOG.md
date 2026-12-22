@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Applying a NaN or infinite progress throws `ArgumentException`.
+
 ## Unreleased
 
 - Consolidate documentation in English and remove the duplicate Vietnamese guide and its links.

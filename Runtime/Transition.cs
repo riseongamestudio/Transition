@@ -61,6 +61,7 @@ namespace RiseOn.Transition {
         }
 
         public void Apply(float t) {
+            if (!float.IsFinite(t)) throw new ArgumentException("Progress must be finite.", nameof(t));
             TransitionMixer.Run((Root: this, Progress: t), static state => {
                 var (root, t) = state;
                 if (!(root.lifetime ??= new TransitionLink()).Apply(root, root.link)) return;

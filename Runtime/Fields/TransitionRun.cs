@@ -36,6 +36,7 @@ namespace RiseOn.Transition {
         }
 
         public void Apply(float progress) {
+            if (!float.IsFinite(progress)) throw new ArgumentException("Progress must be finite.", nameof(progress));
             if (disposed || cancellation.IsCancellationRequested) return;
             custom?.Apply(progress);
             foreach (var entry in entries) entry.Payload.Apply(entry.Target, progress);

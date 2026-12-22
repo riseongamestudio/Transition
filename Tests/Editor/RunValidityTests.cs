@@ -20,6 +20,13 @@ namespace RiseOn.Transition.Tests {
         private TransitionSingle Single() { var asset = Keep(EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<TransitionSingle>())); asset.Set(new TransitionUnboundTarget<AssetTarget>()); return asset; }
         [TearDown] public void TearDown() { foreach (var value in owned) if (value) Object.DestroyImmediate(value); owned.Clear(); }
 
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void NonFiniteProgressIsRejected(float progress) {
+            Assert.Throws<ArgumentException>(() => new Transition().Apply(progress));
+            Assert.Throws<ArgumentException>(() => new TransitionUnboundTarget<GameObject>().Apply(null, progress));
+        }
+
         [TestCase("missing-asset", "Missing Single asset")]
         [TestCase("missing-type", "cannot be resolved")]
         [TestCase("missing-payload", "payload does not match")]
