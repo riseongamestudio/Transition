@@ -3,9 +3,6 @@
 ## [2.1.0] - 2026-12-23
 
 - Applying a NaN or infinite progress throws `ArgumentException`.
-
-## Unreleased
-
 - Consolidate documentation in English and remove the duplicate Vietnamese guide and its links.
 
 ## [2.0.4] - 2026-12-20
