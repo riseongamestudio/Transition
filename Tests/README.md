@@ -26,7 +26,7 @@ It installs `Tests/Fixtures~` under the disposable project's Assets directory. I
 fixture host it removes the fixture copy's test constraint so it participates in the
 Player graph; in a plain host that copy remains a test assembly. The source package
 and its sealed export stay byte-identical. Capture tooling is installed from
-`Tests/Player~/Capture` outside the package under test. No old project template is copied.
+`Tests/Player~/Capture` outside the package under test. `SkinMarkerTests` sits beside that tooling because it tests it. No old project template is copied.
 
 `ReleaseRootTests.TargetPickerUsesActualPlayerMembershipInBothDirections` needs
 the two templates under `Player~/Membership`: `RuntimeChoice.Editor` is a runtime
