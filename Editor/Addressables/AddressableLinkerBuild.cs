@@ -137,6 +137,7 @@ namespace RiseOn.Transition.Addressables.Editor {
         }
 
         private static string[] ContentInputs() {
+            if (!AddressableAssetSettingsDefaultObject.SettingsExists) return Array.Empty<string>();
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (!settings) return Array.Empty<string>();
             var entries = new List<AddressableAssetEntry>();
