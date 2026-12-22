@@ -71,7 +71,7 @@ public static class S4ContentBuild {
             locationPathName = "Build/S4Content/Content.exe", options = BuildOptions.None
         });
         if (report.summary.result is not BuildResult.Succeeded) throw new BuildFailedException("Content Player " + report.summary.result);
-        File.Copy("Library/RiseOn.Transition/link.xml", "D:/Temp/transitions-1.1/logs/f-content-" + (Environment.GetEnvironmentVariable("S4_CONTENT_LABEL") ?? "link") + ".xml", true);
+        File.Copy("Library/RiseOn.Transition/link.xml", "Logs/f-content-" + (Environment.GetEnvironmentVariable("S4_CONTENT_LABEL") ?? "link") + ".xml", true);
         Debug.Log($"S4_CONTENT_PLAYER_BUILD_PASS size={report.summary.totalSize} seconds={report.summary.totalTime.TotalSeconds}");
     }
 }

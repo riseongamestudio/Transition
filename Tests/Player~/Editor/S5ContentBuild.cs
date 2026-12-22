@@ -28,7 +28,7 @@ public static class S5ContentBuild {
         var recovered = S4ContentBuild.Callbacks - before;
         if (recovered is not 2) throw new Exception("SBP custom dependency did not invalidate both scene passes: " + recovered);
         if (File.ReadAllText(UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transition.xml") != cold) throw new Exception("Recovered descriptor differs");
-        File.Copy(UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transition.xml", "D:/Temp/transitions-1.1/logs/f-content-final.xml", true);
+        File.Copy(UnityEngine.AddressableAssets.Addressables.BuildPath + "/AddressablesLink/transition.xml", "Logs/f-content-final.xml", true);
         Debug.Log("S5_SBP_CACHE_PASS callbacks=2/0/2 xml_identical=true");
     }
     public static void DefaultPlayer() {

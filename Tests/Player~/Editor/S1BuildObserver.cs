@@ -17,7 +17,7 @@ public sealed class S1BuildObserver : IPostBuildPlayerScriptDLLs, IProcessSceneW
         root.AddComponent<RiseOn.Transition.TestFixtures.LinkerSceneHost>().Node = RiseOn.Transition.TestFixtures.LinkerProbe.Node<RiseOn.Transition.TestFixtures.LinkerTarget>("BuildOnly");
     }
     public void OnPostBuildPlayerScriptDLLs(BuildReport report) {
-        File.WriteAllLines(@"D:\Temp\transitions-1.1\logs\f-staged-inputs.tsv", report.GetFiles().Where(file => file.role.Contains("Managed")).Select(file => file.role + "\t" + file.path));
+        File.WriteAllLines("Logs/f-staged-inputs.tsv", report.GetFiles().Where(file => file.role.Contains("Managed")).Select(file => file.role + "\t" + file.path));
     }
 }
 

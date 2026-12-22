@@ -81,7 +81,7 @@ public static class S6Content {
             locationPathName = "Build/S6Both/Both.exe", options = BuildOptions.None
         });
         if (report.summary.result is not UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new BuildFailedException("Both " + report.summary.result);
-        File.Copy("Library/RiseOn.Transition/link.xml", "D:/Temp/transitions-1.1/logs/f-both-" + Environment.GetEnvironmentVariable("S6_PHASE") + ".xml", true);
+        File.Copy("Library/RiseOn.Transition/link.xml", "Logs/f-both-" + Environment.GetEnvironmentVariable("S6_PHASE") + ".xml", true);
         Debug.Log("S6_BOTH count=" + S6BothObserver.Count);
     }
 

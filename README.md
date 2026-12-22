@@ -7,6 +7,7 @@
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Components](#components)
+- [Headless asset actions](#headless-asset-actions)
 - [Runtime and linking](#runtime-and-linking)
 - [Change log](#change-log)
 - [Development](#development)

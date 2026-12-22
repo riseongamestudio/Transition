@@ -107,7 +107,7 @@ public static class S1OddFixtures {
         Directory.CreateDirectory("Assets/S1OddResources/Resources");
         Directory.CreateDirectory("Assets/S1OddReloadNegatives");
         AssetDatabase.Refresh();
-        using var output = new StreamWriter(@"D:\Temp\transitions-1.1\logs\f-odd-reloads.tsv");
+        using var output = new StreamWriter("Logs/f-odd-reloads.tsv");
         foreach (var name in new[] { "S1.Odd.Fixture", "S1.Odd[Names]", "S1.Odd[Open", "S1,Comma", "S1.Dot[Source", "S1.Dot[Source]" }.Where(name => name is not "S1,Comma" || Environment.GetEnvironmentVariable("S1_INCLUDE_COMMA") is "1")) {
             var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(assembly => assembly.GetName().Name == name);
             var type = assembly.GetTypes().Single(type => type.Name is "Star*Type" or "SourceTarget");

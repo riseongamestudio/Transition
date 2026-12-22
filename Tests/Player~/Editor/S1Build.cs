@@ -50,7 +50,7 @@ public static class S1Build {
         });
         if (report.summary.result is not BuildResult.Succeeded) throw new BuildFailedException("S1 build: " + report.summary.result);
         var first = File.ReadAllText("Library/RiseOn.Transition/link.xml");
-        File.WriteAllText(@"D:/Temp/transitions-1.1/logs/f-cold.xml", first);
+        File.WriteAllText("Logs/f-cold.xml", first);
         var count = S1BuildObserver.ProcessCount;
         if (count is not 1) throw new InvalidOperationException("Expected one processed scene, got " + count);
         var warm = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
@@ -61,11 +61,11 @@ public static class S1Build {
         if (S1BuildObserver.ProcessCount != count) throw new InvalidOperationException("Second build did not use the cached scene");
         var second = File.ReadAllText("Library/RiseOn.Transition/link.xml");
         if (first != second) throw new InvalidOperationException("Cached build changed the descriptor");
-        File.WriteAllText(@"D:/Temp/transitions-1.1/logs/f-warm.xml", second);
+        File.WriteAllText("Logs/f-warm.xml", second);
         Debug.Log("S3_CACHE_PASS cold_callbacks=1 warm_callbacks=0 xml_identical=true");
         if (!EditorSceneManager.GetSceneManagerSetup().Select(scene => (scene.path, scene.isLoaded, scene.isActive)).SequenceEqual(setup.Select(scene => (scene.path, scene.isLoaded, scene.isActive)))) throw new InvalidOperationException("Build changed open scenes");
         foreach (var pair in files) if (!File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value)) throw new InvalidOperationException("Build changed " + pair.Key);
-        File.Copy("Library/RiseOn.Transition/link.xml", @"D:\Temp\transitions-1.1\logs\f-real-callback.xml", true);
+        File.Copy("Library/RiseOn.Transition/link.xml", "Logs/f-real-callback.xml", true);
         Debug.Log("S3_HIGH_BUILD_PASS scenes_and_assets_unchanged");
     }
 }
