@@ -19,20 +19,39 @@
 
 ## Requirements
 
-- Unity 6000.7.0f1.
-- Odin Inspector installed in the project.
-- `com.riseon.serialization` 5.0.0.
-- `com.riseon.core` 8.0.21 and `com.riseon.core.litmotion` 4.0.0.
-- LitMotion 2.0.2, UniTask 2.5.11, UGUI 2.7.0 and Mono.Cecil 1.11.6 as declared by `package.json`.
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.riseon.serialization` | Automatic, RiseOn registry | Serialized node types |
+| `com.riseon.core` | Automatic, RiseOn registry | Editor controls |
+| `com.riseon.core.litmotion` | Automatic, RiseOn registry | Ease settings |
+| `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Animation |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.unity.ugui` | Automatic, Unity registry | Canvas targets |
+| `com.unity.nuget.mono-cecil` | Automatic, Unity registry | Reads compiled code for linking |
 
 ## Installation
 
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
+
 <!-- riseon:self-install -->
-"com.riseon.transition": "2.0.4"
-Install from `https://github.com/riseongamestudio/Transition.git` or copy the package folder into `Packages/com.riseon.transition` with `file:com.riseon.transition`; Unity resolves the declared dependencies.
+```json
+{
+  "scopedRegistries": [
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
+  ],
+  "dependencies": {
+    "com.riseon.transition": "2.0.4"
+  }
+}
+```
 <!-- /riseon:self-install -->
 
-Install the package through Package Manager or a Git URL. Unity resolves the declared UPM dependencies. Odin is an Asset Store dependency and must already be installed; without it the package Requirements assembly reports the missing dependency.
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Transition.git`. Keep the registries above: the dependencies come from them.
+
+Local: set the dependency to a `file:` path, `"com.riseon.transition": "file:D:/path/to/Transition"`. Keep the registries above: the dependencies come from them.
 
 ## Quick start
 
@@ -88,7 +107,7 @@ Version 2.0.0 changes the package, namespace and assembly identity. Read the bre
 
 ## Development
 
-Run the package checks from [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Production uses the declared Core 8.0.0 picker APIs. The hosted test helper reflects private Core content-building members; this test-only ABI is not a supported extension API. See [Tests/README.md](Tests/README.md) for test setup and GUI requirements.
+Run the package checks from [CONTRIBUTING.md](https://github.com/riseongamestudio/Transition/blob/v2.0.0/CONTRIBUTING.md). Production uses the Core picker APIs. The hosted test helper reflects private Core content-building members; this test-only ABI is not a supported extension API. See [Tests/README.md](Tests/README.md) for test setup and GUI requirements.
 
 ## License
 
